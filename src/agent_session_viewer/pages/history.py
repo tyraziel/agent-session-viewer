@@ -87,7 +87,9 @@ def create_history_page():
         _render_entries(entries, container, filter_input, project_select, limit_select)
 
     def _on_filter_change():
-        _render_entries(state["entries"], container, filter_input, project_select, limit_select)
+        _render_entries(
+            state["entries"], container, filter_input, project_select, limit_select
+        )
 
     filter_input.on("update:model-value", _on_filter_change)
     project_select.on("update:model-value", _on_filter_change)
@@ -135,8 +137,7 @@ def _render_entries(entries, container, filter_input, project_select, limit_sele
     filtered = entries
     if pattern:
         filtered = [
-            e for e in filtered
-            if pattern in (e.get("display", "") or "").lower()
+            e for e in filtered if pattern in (e.get("display", "") or "").lower()
         ]
     if project_filter:
         filtered = [e for e in filtered if e.get("project") == project_filter]
@@ -158,6 +159,7 @@ def _render_entries(entries, container, filter_input, project_select, limit_sele
 
 def _project_path_to_slug(project_path: str) -> str:
     import re
+
     return re.sub(r"[^a-zA-Z0-9]", "-", project_path)
 
 
@@ -182,7 +184,7 @@ def _render_entry(entry: dict):
             with ui.column().classes("gap-0 flex-grow"):
                 ui.html(
                     f'<pre style="white-space: pre-wrap; word-break: break-word; '
-                    f'margin: 0; font-size: 0.8rem; max-height: 200px; '
+                    f"margin: 0; font-size: 0.8rem; max-height: 200px; "
                     f'overflow-y: auto;">{_escape_html(display)}</pre>'
                 )
                 with ui.row().classes("gap-3 mt-1 items-center"):

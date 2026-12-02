@@ -35,15 +35,29 @@ def _write_session(path: Path, entries: list[dict], *, cwd: str = "/workspace/al
 def _branched_entries() -> list[dict]:
     return [
         _entry(
-            "message", "system-1", None,
-            message={"role": "system", "content": "System prompt", "timestamp": 1_761_213_600_000},
+            "message",
+            "system-1",
+            None,
+            message={
+                "role": "system",
+                "content": "System prompt",
+                "timestamp": 1_761_213_600_000,
+            },
         ),
         _entry(
-            "message", "user-1", "system-1",
-            message={"role": "user", "content": "Initial prompt", "timestamp": 1_761_213_601_000},
+            "message",
+            "user-1",
+            "system-1",
+            message={
+                "role": "user",
+                "content": "Initial prompt",
+                "timestamp": 1_761_213_601_000,
+            },
         ),
         _entry(
-            "message", "assistant-old", "user-1",
+            "message",
+            "assistant-old",
+            "user-1",
             message={
                 "role": "assistant",
                 "content": [{"type": "text", "text": "Abandoned branch"}],
@@ -53,11 +67,19 @@ def _branched_entries() -> list[dict]:
             },
         ),
         _entry(
-            "message", "user-branch", "user-1",
-            message={"role": "user", "content": "Continue from here", "timestamp": 1_761_213_602_000},
+            "message",
+            "user-branch",
+            "user-1",
+            message={
+                "role": "user",
+                "content": "Continue from here",
+                "timestamp": 1_761_213_602_000,
+            },
         ),
         _entry(
-            "message", "assistant-tool", "user-branch",
+            "message",
+            "assistant-tool",
+            "user-branch",
             message={
                 "role": "assistant",
                 "content": [
@@ -84,7 +106,9 @@ def _branched_entries() -> list[dict]:
             },
         ),
         _entry(
-            "message", "tool-result-1", "assistant-tool",
+            "message",
+            "tool-result-1",
+            "assistant-tool",
             message={
                 "role": "toolResult",
                 "toolCallId": "call-1",
@@ -95,7 +119,9 @@ def _branched_entries() -> list[dict]:
             },
         ),
         _entry(
-            "message", "assistant-final", "tool-result-1",
+            "message",
+            "assistant-final",
+            "tool-result-1",
             message={
                 "role": "assistant",
                 "content": [{"type": "text", "text": "Done."}],
@@ -113,7 +139,11 @@ class PiProviderTests(unittest.TestCase):
     def test_discover_project_and_metadata(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            session_path = root / "--workspace-alpha--" / "2026-10-23T10-00-00_session-pi-123.jsonl"
+            session_path = (
+                root
+                / "--workspace-alpha--"
+                / "2026-10-23T10-00-00_session-pi-123.jsonl"
+            )
             _write_session(session_path, _branched_entries())
 
             projects = PiProvider().discover_projects([root])
@@ -132,7 +162,10 @@ class PiProviderTests(unittest.TestCase):
         self.assertEqual(session_info.title, "Pi test session")
         self.assertEqual(session_info.turn_count, 2)
         self.assertEqual(session_info.api_call_count, 2)
-        self.assertEqual(session_info.resume_command, "cd /workspace/alpha && pi --session session-pi-123")
+        self.assertEqual(
+            session_info.resume_command,
+            "cd /workspace/alpha && pi --session session-pi-123",
+        )
 
     def test_parses_active_branch_messages_usage_and_tool_results(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -192,13 +225,26 @@ class PiProviderTests(unittest.TestCase):
 
     def test_v1_linear_entries_are_supported(self):
         entries = [
-            {"type": "session", "version": 1, "id": "legacy-id", "cwd": "/workspace/legacy"},
+            {
+                "type": "session",
+                "version": 1,
+                "id": "legacy-id",
+                "cwd": "/workspace/legacy",
+            },
             {"type": "message", "message": {"role": "user", "content": "Hello"}},
-            {"type": "message", "message": {"role": "assistant", "content": [{"type": "text", "text": "Hi"}]}},
+            {
+                "type": "message",
+                "message": {
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": "Hi"}],
+                },
+            },
         ]
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "legacy.jsonl"
-            path.write_text("\n".join(json.dumps(item) for item in entries), encoding="utf-8")
+            path.write_text(
+                "\n".join(json.dumps(item) for item in entries), encoding="utf-8"
+            )
 
             session = PiProvider().parse_session(path)
 
@@ -242,18 +288,24 @@ class PiProviderTests(unittest.TestCase):
     def test_standalone_usage_is_counted_without_counting_an_extra_api_call(self):
         entries = [
             _entry(
-                "message", "user-1", None,
+                "message",
+                "user-1",
+                None,
                 message={"role": "user", "content": "Hello"},
             ),
             _entry(
-                "usage", "usage-1", "user-1",
+                "usage",
+                "usage-1",
+                "user-1",
                 provider="anthropic",
                 model="claude-sonnet-4-5",
                 kind="cache_warm",
                 usage={"input": 4, "output": 0, "cacheRead": 8, "cacheWrite": 0},
             ),
             _entry(
-                "message", "assistant-1", "usage-1",
+                "message",
+                "assistant-1",
+                "usage-1",
                 message={
                     "role": "assistant",
                     "content": [{"type": "text", "text": "Hi"}],

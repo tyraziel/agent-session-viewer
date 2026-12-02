@@ -18,14 +18,16 @@ class ConfigPathTests(unittest.TestCase):
             database.touch()
             config_path = root / "config.json"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "opencode": {
-                            "session_paths": [str(database)],
-                            "include_default": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "opencode": {
+                                "session_paths": [str(database)],
+                                "include_default": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
             config = load_config(config_path)
@@ -42,23 +44,27 @@ class ConfigPathTests(unittest.TestCase):
             session_dir.mkdir()
             config_path = root / "config.json"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "codex": {
-                            "session_paths": [
-                                {"path": str(session_dir)},
-                                {"recursive": True},
-                            ],
-                            "include_default": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "codex": {
+                                "session_paths": [
+                                    {"path": str(session_dir)},
+                                    {"recursive": True},
+                                ],
+                                "include_default": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
 
             with self.assertLogs("agent_session_viewer", level="WARNING"):
                 paths = resolve_provider_paths(
-                    load_config(config_path), "codex", [],
+                    load_config(config_path),
+                    "codex",
+                    [],
                 )
 
         self.assertEqual(paths, [SessionPath(session_dir, recursive=False)])
@@ -70,22 +76,28 @@ class ConfigPathTests(unittest.TestCase):
             session_dir.mkdir()
             config_path = root / "config.json"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "codex": {
-                            "session_paths": [{
-                                "path": str(session_dir),
-                                "recursive": True,
-                            }],
-                            "include_default": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "codex": {
+                                "session_paths": [
+                                    {
+                                        "path": str(session_dir),
+                                        "recursive": True,
+                                    }
+                                ],
+                                "include_default": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
 
             paths = resolve_provider_paths(
-                load_config(config_path), "codex", [],
+                load_config(config_path),
+                "codex",
+                [],
             )
 
         self.assertEqual(paths, [SessionPath(session_dir, recursive=True)])
@@ -97,22 +109,28 @@ class ConfigPathTests(unittest.TestCase):
             session_dir.mkdir()
             config_path = root / "config.json"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "codex": {
-                            "session_paths": [{
-                                "path": str(session_dir),
-                                "recursive": True,
-                            }],
-                            "include_default": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "codex": {
+                                "session_paths": [
+                                    {
+                                        "path": str(session_dir),
+                                        "recursive": True,
+                                    }
+                                ],
+                                "include_default": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
 
             paths = resolve_provider_paths(
-                load_config(config_path), "codex", [],
+                load_config(config_path),
+                "codex",
+                [],
             )
 
         self.assertEqual(
@@ -127,22 +145,28 @@ class ConfigPathTests(unittest.TestCase):
             session_dir.mkdir()
             config_path = root / "config.json"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "codex": {
-                            "session_paths": [{
-                                "path": str(session_dir),
-                                "deduplicate": True,
-                            }],
-                            "include_default": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "codex": {
+                                "session_paths": [
+                                    {
+                                        "path": str(session_dir),
+                                        "deduplicate": True,
+                                    }
+                                ],
+                                "include_default": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
 
             paths = resolve_provider_paths(
-                load_config(config_path), "codex", [],
+                load_config(config_path),
+                "codex",
+                [],
             )
 
         self.assertEqual(

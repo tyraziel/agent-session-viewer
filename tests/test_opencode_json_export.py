@@ -95,7 +95,8 @@ class OpencodeJsonExportTests(unittest.TestCase):
             projects = provider.discover_projects([export_dir])
             session = provider.parse_session(export_path, "ses_export123")
             exchanges = provider.extract_tail_exchanges(
-                export_path, session_id="ses_export123",
+                export_path,
+                session_id="ses_export123",
             )
 
         self.assertEqual(len(projects), 1)
@@ -128,12 +129,16 @@ class OpencodeJsonExportTests(unittest.TestCase):
             )
             provider = OpencodeProvider()
 
-            shallow = provider.discover_projects([
-                SessionPath(root, recursive=False),
-            ])
-            recursive = provider.discover_projects([
-                SessionPath(root, recursive=True),
-            ])
+            shallow = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=False),
+                ]
+            )
+            recursive = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
 
         self.assertEqual(shallow, [])
         self.assertEqual(recursive[0].sessions[0].session_id, "ses_export123")
@@ -170,12 +175,16 @@ class OpencodeJsonExportTests(unittest.TestCase):
                 db.execute("create table part (id text)")
             second_db.write_bytes(first_db.read_bytes())
 
-            duplicates = _resolve_dbs([
-                SessionPath(root, recursive=True),
-            ])
-            databases = _resolve_dbs([
-                SessionPath(root, recursive=True, deduplicate=True),
-            ])
+            duplicates = _resolve_dbs(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
+            databases = _resolve_dbs(
+                [
+                    SessionPath(root, recursive=True, deduplicate=True),
+                ]
+            )
 
         self.assertEqual(len(duplicates), 2)
         self.assertEqual(len(databases), 1)

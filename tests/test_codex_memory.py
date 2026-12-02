@@ -34,17 +34,27 @@ class CodexMemoryTests(unittest.TestCase):
             older_db = root / "memories-older.sqlite"
             newer_db = root / "memories-newer.sqlite"
             _create_memory_db(
-                older_db, "codex-thread", "older memory", "older summary", 1,
+                older_db,
+                "codex-thread",
+                "older memory",
+                "older summary",
+                1,
             )
             _create_memory_db(
-                newer_db, "codex-thread", "newer memory", "newer summary", 2,
+                newer_db,
+                "codex-thread",
+                "newer memory",
+                "newer summary",
+                2,
             )
             session_path = root / "rollout-test.jsonl"
             session_path.write_text(
-                json.dumps({
-                    "type": "session_meta",
-                    "payload": {"session_id": "codex-thread"},
-                }),
+                json.dumps(
+                    {
+                        "type": "session_meta",
+                        "payload": {"session_id": "codex-thread"},
+                    }
+                ),
                 encoding="utf-8",
             )
 
@@ -63,10 +73,12 @@ class CodexMemoryTests(unittest.TestCase):
             _create_memory_db(memory_db, "another-thread", "", "", 1)
             session_path = root / "rollout-test.jsonl"
             session_path.write_text(
-                json.dumps({
-                    "type": "session_meta",
-                    "payload": {"session_id": "codex-thread"},
-                }),
+                json.dumps(
+                    {
+                        "type": "session_meta",
+                        "payload": {"session_id": "codex-thread"},
+                    }
+                ),
                 encoding="utf-8",
             )
 
@@ -83,17 +95,19 @@ class CodexMemoryTests(unittest.TestCase):
             config_path = root / "config.json"
             configured_path = root / "extra-memories.sqlite"
             config_path.write_text(
-                json.dumps({
-                    "providers": {
-                        "codex": {
-                            "memory_paths": [
-                                "~/custom/memories.sqlite",
-                                str(configured_path),
-                            ],
-                            "include_default_memory": False,
+                json.dumps(
+                    {
+                        "providers": {
+                            "codex": {
+                                "memory_paths": [
+                                    "~/custom/memories.sqlite",
+                                    str(configured_path),
+                                ],
+                                "include_default_memory": False,
+                            },
                         },
-                    },
-                }),
+                    }
+                ),
                 encoding="utf-8",
             )
 

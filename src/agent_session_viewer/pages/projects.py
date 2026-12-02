@@ -1,14 +1,11 @@
 """Project listing page — browse all Claude Code projects."""
 
-import time
-
 from nicegui import run, ui
 
 from agent_session_viewer.discovery import (
     PROVIDER_COLORS,
     ActiveSessionInfo,
     ProjectInfo,
-    SessionInfo,
     discover_active_sessions,
     discover_all_projects,
     discover_history,
@@ -35,8 +32,11 @@ def create_projects_page():
 
             async def _refresh():
                 await _load_projects(
-                    state, container, filter_input,
-                    state.get("provider_select"), client,
+                    state,
+                    container,
+                    filter_input,
+                    state.get("provider_select"),
+                    client,
                 )
 
             ui.button("Refresh", icon="refresh", on_click=_refresh).props(
@@ -71,7 +71,10 @@ def create_projects_page():
             ui_state["filter"] = filter_input.value or ""
             ui_state["provider"] = provider_select.value or "all"
             _apply_filter(
-                state["projects"], container, filter_input, provider_select,
+                state["projects"],
+                container,
+                filter_input,
+                provider_select,
             )
 
         filter_input.on("update:model-value", _save_and_refilter)
@@ -84,7 +87,11 @@ def create_projects_page():
 
     async def _initial_load():
         loaded = await _load_projects(
-            state, container, filter_input, provider_select, client,
+            state,
+            container,
+            filter_input,
+            provider_select,
+            client,
         )
         if not loaded:
             return
@@ -102,8 +109,10 @@ def create_projects_page():
         history_container.clear()
         if history:
             with history_container:
-                with ui.card().classes("w-full cursor-pointer").on(
-                    "click", lambda: ui.navigate.to("/history")
+                with (
+                    ui.card()
+                    .classes("w-full cursor-pointer")
+                    .on("click", lambda: ui.navigate.to("/history"))
                 ):
                     with ui.row().classes("items-center gap-3 w-full"):
                         ui.icon("history").classes("text-amber text-lg")
@@ -140,7 +149,11 @@ def create_projects_page():
                     changed = True
         if changed:
             loaded = await _load_projects(
-                state, container, filter_input, provider_select, client,
+                state,
+                container,
+                filter_input,
+                provider_select,
+                client,
             )
             if not loaded:
                 return
@@ -213,8 +226,10 @@ def _render_project_card(project: ProjectInfo):
     badge_color = PROVIDER_COLORS.get(provider, "grey")
     project_url = f"/{provider}/project/{project.name}"
 
-    with ui.card().classes("w-full cursor-pointer").on(
-        "click", lambda u=project_url: ui.navigate.to(u)
+    with (
+        ui.card()
+        .classes("w-full cursor-pointer")
+        .on("click", lambda u=project_url: ui.navigate.to(u))
     ):
         with ui.row().classes("items-center gap-3 w-full"):
             latest = project.sessions[0] if project.sessions else None
@@ -232,7 +247,9 @@ def _render_project_card(project: ProjectInfo):
                     ui.label(
                         f"{project.session_count} session{'s' if project.session_count != 1 else ''}"
                     ).classes("text-xs text-grey-6")
-                    ui.label(f"Project File Size: {format_size(total_size)}").classes("text-xs text-grey-6")
+                    ui.label(f"Project File Size: {format_size(total_size)}").classes(
+                        "text-xs text-grey-6"
+                    )
                     if latest_session:
                         ago = format_duration_ago(latest_session.mtime)
                         ui.label(f"Last active: {ago}").classes("text-xs text-grey-6")
@@ -256,11 +273,16 @@ def _render_active_card(active: ActiveSessionInfo):
     provider = s.provider
     badge_color = PROVIDER_COLORS.get(provider, "grey")
     url = f"/{provider}/project/{project}/session/{s.session_id}"
-    with ui.card().classes("cursor-pointer").style(
-        "background: #0a0a0a; border: 1px solid #1a3a1a; "
-        "min-width: 340px; max-width: 480px; height: 220px; "
-        "padding: 12px 16px; overflow: hidden;"
-    ).on("click", lambda u=url: ui.navigate.to(u)):
+    with (
+        ui.card()
+        .classes("cursor-pointer")
+        .style(
+            "background: #0a0a0a; border: 1px solid #1a3a1a; "
+            "min-width: 340px; max-width: 480px; height: 220px; "
+            "padding: 12px 16px; overflow: hidden;"
+        )
+        .on("click", lambda u=url: ui.navigate.to(u))
+    ):
         with ui.row().classes("items-center gap-2 w-full"):
             if activity:
                 color, icon = activity
@@ -281,23 +303,29 @@ def _render_active_card(active: ActiveSessionInfo):
             ui.label(ago).classes("text-xs text-grey-8")
 
         if active.exchanges:
-            with ui.column().classes("w-full gap-1 mt-2").style(
-                "overflow-y: auto; flex: 1;"
+            with (
+                ui.column()
+                .classes("w-full gap-1 mt-2")
+                .style("overflow-y: auto; flex: 1;")
             ):
                 for user_text, assistant_text in active.exchanges:
                     if user_text:
-                        with ui.row().classes("items-start gap-1").style(
-                            "border-left: 2px solid #00ff41; padding-left: 8px;"
+                        with (
+                            ui.row()
+                            .classes("items-start gap-1")
+                            .style("border-left: 2px solid #00ff41; padding-left: 8px;")
                         ):
                             ui.label("$").classes("text-xs").style(
                                 "color: #00ff41; font-family: monospace;"
                             )
-                            ui.label(_truncate(user_text, 80)).classes(
-                                "text-xs"
-                            ).style("color: #b0b0b0; font-family: monospace;")
+                            ui.label(_truncate(user_text, 80)).classes("text-xs").style(
+                                "color: #b0b0b0; font-family: monospace;"
+                            )
                     if assistant_text:
-                        with ui.row().classes("items-start gap-1").style(
-                            "border-left: 2px solid #333; padding-left: 8px;"
+                        with (
+                            ui.row()
+                            .classes("items-start gap-1")
+                            .style("border-left: 2px solid #333; padding-left: 8px;")
                         ):
                             ui.label(">").classes("text-xs").style(
                                 "color: #666; font-family: monospace;"

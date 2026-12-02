@@ -42,7 +42,8 @@ class PiProvider(ProviderBase):
         return [DEFAULT_SESSIONS_PATH]
 
     def discover_projects(
-        self, paths: list[Path | SessionPath],
+        self,
+        paths: list[Path | SessionPath],
     ) -> list[ProjectInfo]:
         projects_by_name: dict[str, ProjectInfo] = {}
         seen_paths: set[Path] = set()
@@ -86,17 +87,19 @@ class PiProvider(ProviderBase):
                     )
                     projects_by_name[project_name] = project
 
-                project.sessions.append(SessionInfo(
-                    session_id=session.session_id,
-                    path=session_path,
-                    size_bytes=stat.st_size,
-                    mtime=stat.st_mtime,
-                    provider=self.slug,
-                    cwd=cwd,
-                    title=str(session.metadata.get("title", "") or ""),
-                    turn_count=session.total_turns,
-                    api_call_count=session.api_call_count,
-                ))
+                project.sessions.append(
+                    SessionInfo(
+                        session_id=session.session_id,
+                        path=session_path,
+                        size_bytes=stat.st_size,
+                        mtime=stat.st_mtime,
+                        provider=self.slug,
+                        cwd=cwd,
+                        title=str(session.metadata.get("title", "") or ""),
+                        turn_count=session.total_turns,
+                        api_call_count=session.api_call_count,
+                    )
+                )
                 seen_paths.add(resolved)
 
         for project in projects_by_name.values():
@@ -105,7 +108,8 @@ class PiProvider(ProviderBase):
         projects = list(projects_by_name.values())
         projects.sort(
             key=lambda project: max(
-                (session.mtime for session in project.sessions), default=0,
+                (session.mtime for session in project.sessions),
+                default=0,
             ),
             reverse=True,
         )
@@ -129,8 +133,11 @@ class PiProvider(ProviderBase):
         exchanges: list[tuple[str, str]] = []
         for turn in session.turns:
             user_text = next(
-                (message.content for message in turn.messages
-                 if message.role == "user" and message.content),
+                (
+                    message.content
+                    for message in turn.messages
+                    if message.role == "user" and message.content
+                ),
                 "",
             )
             assistant_text = "\n".join(
@@ -243,12 +250,14 @@ def _parse_pi_session(path: Path) -> Session:
 
     session = Session(session_id=header["id"])
     cwd = header.get("cwd", "")
-    session.metadata.update({
-        "cwd": cwd if isinstance(cwd, str) else "",
-        "version": header.get("version", 1),
-        "created_at": header.get("timestamp", ""),
-        "parent_session": header.get("parentSession", ""),
-    })
+    session.metadata.update(
+        {
+            "cwd": cwd if isinstance(cwd, str) else "",
+            "version": header.get("version", 1),
+            "created_at": header.get("timestamp", ""),
+            "parent_session": header.get("parentSession", ""),
+        }
+    )
 
     current_messages: list[Message] = []
     current_turn_has_user = False
@@ -259,10 +268,12 @@ def _parse_pi_session(path: Path) -> Session:
         nonlocal current_messages, current_turn_has_user, turn_number
         if current_messages:
             turn_number += 1
-            session.turns.append(Turn(
-                number=turn_number,
-                messages=current_messages,
-            ))
+            session.turns.append(
+                Turn(
+                    number=turn_number,
+                    messages=current_messages,
+                )
+            )
         current_messages = []
         current_turn_has_user = False
 
@@ -275,7 +286,8 @@ def _parse_pi_session(path: Path) -> Session:
             continue
         if entry_type == "model_change":
             current_model = _model_name(
-                entry.get("provider", ""), entry.get("modelId", ""),
+                entry.get("provider", ""),
+                entry.get("modelId", ""),
             )
             if current_model:
                 session.model = current_model
@@ -297,7 +309,8 @@ def _parse_pi_session(path: Path) -> Session:
 
 
 def _messages_from_entry(
-    entry: dict[str, Any], current_model: str,
+    entry: dict[str, Any],
+    current_model: str,
 ) -> list[Message]:
     entry_type = entry.get("type", "")
     raw = {
@@ -315,15 +328,33 @@ def _messages_from_entry(
 
         if role == "system":
             text = _content_text(message.get("content", ""))
-            return [Message(
-                role="system", content=text, timestamp=timestamp, raw=raw,
-            )] if text else []
+            return (
+                [
+                    Message(
+                        role="system",
+                        content=text,
+                        timestamp=timestamp,
+                        raw=raw,
+                    )
+                ]
+                if text
+                else []
+            )
 
         if role == "user":
             text = _content_text(message.get("content", ""), include_images=True)
-            return [Message(
-                role="user", content=text, timestamp=timestamp, raw=raw,
-            )] if text else []
+            return (
+                [
+                    Message(
+                        role="user",
+                        content=text,
+                        timestamp=timestamp,
+                        raw=raw,
+                    )
+                ]
+                if text
+                else []
+            )
 
         if role == "assistant":
             provider = message.get("provider", "")
@@ -347,109 +378,153 @@ def _messages_from_entry(
                 if block_type == "text":
                     text = block.get("text", "")
                     if isinstance(text, str) and text:
-                        output.append(Message(
-                            role="assistant", content=text, model=model,
-                            timestamp=timestamp, raw=dict(assistant_raw),
-                        ))
+                        output.append(
+                            Message(
+                                role="assistant",
+                                content=text,
+                                model=model,
+                                timestamp=timestamp,
+                                raw=dict(assistant_raw),
+                            )
+                        )
                 elif block_type == "thinking":
                     thinking = block.get("thinking", "")
                     if isinstance(thinking, str) and thinking:
-                        output.append(Message(
-                            role="assistant", content=f"[thinking] {thinking}",
-                            model=model, timestamp=timestamp,
-                            raw=dict(assistant_raw),
-                        ))
+                        output.append(
+                            Message(
+                                role="assistant",
+                                content=f"[thinking] {thinking}",
+                                model=model,
+                                timestamp=timestamp,
+                                raw=dict(assistant_raw),
+                            )
+                        )
                 elif block_type == "toolCall":
                     arguments = block.get("arguments", {})
-                    output.append(Message(
-                        role="assistant",
-                        model=model,
-                        tool_calls=[ToolCall(
-                            tool_name=str(block.get("name", "tool")),
-                            tool_input=(
-                                arguments if isinstance(arguments, dict)
-                                else {"raw": str(arguments)}
-                            ),
-                            tool_id=str(block.get("id", "")),
-                        )],
-                        timestamp=timestamp,
-                        raw=dict(assistant_raw),
-                    ))
+                    output.append(
+                        Message(
+                            role="assistant",
+                            model=model,
+                            tool_calls=[
+                                ToolCall(
+                                    tool_name=str(block.get("name", "tool")),
+                                    tool_input=(
+                                        arguments
+                                        if isinstance(arguments, dict)
+                                        else {"raw": str(arguments)}
+                                    ),
+                                    tool_id=str(block.get("id", "")),
+                                )
+                            ],
+                            timestamp=timestamp,
+                            raw=dict(assistant_raw),
+                        )
+                    )
 
             if not output:
-                output.append(Message(
-                    role="assistant", model=model, timestamp=timestamp,
-                    raw=assistant_raw,
-                ))
+                output.append(
+                    Message(
+                        role="assistant",
+                        model=model,
+                        timestamp=timestamp,
+                        raw=assistant_raw,
+                    )
+                )
             if usage:
                 output[0].usage = usage
             return output
 
         if role == "toolResult":
             content = _content_text(message.get("content", ""), include_images=True)
-            return [Message(
-                role="tool_result",
-                tool_results=[ToolResult(
-                    tool_name=str(message.get("toolName", "")),
-                    output=content,
-                    tool_id=str(message.get("toolCallId", "")),
-                    is_error=bool(message.get("isError", False)),
-                )],
-                timestamp=timestamp,
-                raw=raw,
-            )]
+            return [
+                Message(
+                    role="tool_result",
+                    tool_results=[
+                        ToolResult(
+                            tool_name=str(message.get("toolName", "")),
+                            output=content,
+                            tool_id=str(message.get("toolCallId", "")),
+                            is_error=bool(message.get("isError", False)),
+                        )
+                    ],
+                    timestamp=timestamp,
+                    raw=raw,
+                )
+            ]
 
         if role == "bashExecution":
             command = str(message.get("command", ""))
             output_text = str(message.get("output", ""))
             tool_id = str(entry.get("id", ""))
-            return [Message(
-                role="assistant",
-                tool_calls=[ToolCall(
-                    tool_name="bash",
-                    tool_input={"command": command},
-                    tool_id=tool_id,
-                )],
-                timestamp=timestamp,
-                raw=raw,
-            ), Message(
-                role="tool_result",
-                tool_results=[ToolResult(
-                    tool_name="bash",
-                    output=output_text,
-                    tool_id=tool_id,
-                    is_error=(
-                        (
-                            message.get("exitCode") is not None
-                            and _safe_int(message.get("exitCode")) != 0
+            return [
+                Message(
+                    role="assistant",
+                    tool_calls=[
+                        ToolCall(
+                            tool_name="bash",
+                            tool_input={"command": command},
+                            tool_id=tool_id,
                         )
-                        or bool(message.get("cancelled", False))
-                    ),
-                )],
-                timestamp=timestamp,
-                raw=raw,
-            )]
+                    ],
+                    timestamp=timestamp,
+                    raw=raw,
+                ),
+                Message(
+                    role="tool_result",
+                    tool_results=[
+                        ToolResult(
+                            tool_name="bash",
+                            output=output_text,
+                            tool_id=tool_id,
+                            is_error=(
+                                (
+                                    message.get("exitCode") is not None
+                                    and _safe_int(message.get("exitCode")) != 0
+                                )
+                                or bool(message.get("cancelled", False))
+                            ),
+                        )
+                    ],
+                    timestamp=timestamp,
+                    raw=raw,
+                ),
+            ]
 
         if role == "custom":
             text = _content_text(message.get("content", ""), include_images=True)
             if text and message.get("display", True):
-                return [Message(
-                    role="user", content=text, timestamp=timestamp, raw=raw,
-                )]
+                return [
+                    Message(
+                        role="user",
+                        content=text,
+                        timestamp=timestamp,
+                        raw=raw,
+                    )
+                ]
         elif role == "branchSummary":
             summary = message.get("summary", "")
             if isinstance(summary, str) and summary:
-                return [Message(
-                    role="assistant", content=f"[branch summary] {summary}",
-                    model=current_model, timestamp=timestamp, raw=raw,
-                )]
+                return [
+                    Message(
+                        role="assistant",
+                        content=f"[branch summary] {summary}",
+                        model=current_model,
+                        timestamp=timestamp,
+                        raw=raw,
+                    )
+                ]
         elif role == "compactionSummary":
             summary = message.get("summary", "")
             if isinstance(summary, str) and summary:
-                return [Message(
-                    role="assistant", content=f"[compaction] {summary}",
-                    model=current_model, timestamp=timestamp, raw=raw,
-                )]
+                return [
+                    Message(
+                        role="assistant",
+                        content=f"[compaction] {summary}",
+                        model=current_model,
+                        timestamp=timestamp,
+                        raw=raw,
+                    )
+                ]
         return []
 
     if entry_type in {"compaction", "branch_summary"}:
@@ -460,7 +535,10 @@ def _messages_from_entry(
         usage = _usage(entry.get("usage"))
         message = Message(
             role="assistant",
-            content=("[compaction] " if entry_type == "compaction" else "[branch summary] ") + summary,
+            content=(
+                "[compaction] " if entry_type == "compaction" else "[branch summary] "
+            )
+            + summary,
             model=model,
             timestamp=_message_timestamp(entry.get("timestamp")),
             raw=raw,
@@ -473,26 +551,30 @@ def _messages_from_entry(
         text = _content_text(entry.get("content", ""), include_images=True)
         if text:
             custom_type = entry.get("customType", "extension")
-            return [Message(
-                role="user",
-                content=f"[custom: {custom_type}] {text}",
-                timestamp=_message_timestamp(entry.get("timestamp")),
-                raw=raw,
-            )]
+            return [
+                Message(
+                    role="user",
+                    content=f"[custom: {custom_type}] {text}",
+                    timestamp=_message_timestamp(entry.get("timestamp")),
+                    raw=raw,
+                )
+            ]
 
     if entry_type == "usage":
         usage = _usage(entry.get("usage"))
         if not usage:
             return []
         model = _model_name(entry.get("provider", ""), entry.get("model", ""))
-        return [Message(
-            role="system",
-            content="",
-            model=model or current_model,
-            usage=usage,
-            timestamp=_message_timestamp(entry.get("timestamp")),
-            raw=raw,
-        )]
+        return [
+            Message(
+                role="system",
+                content="",
+                model=model or current_model,
+                usage=usage,
+                timestamp=_message_timestamp(entry.get("timestamp")),
+                raw=raw,
+            )
+        ]
 
     return []
 
@@ -547,7 +629,8 @@ def _message_timestamp(value: Any) -> str:
     if isinstance(value, (int, float)):
         try:
             return datetime.fromtimestamp(
-                value / 1000, tz=timezone.utc,
+                value / 1000,
+                tz=timezone.utc,
             ).isoformat()
         except (OSError, OverflowError, ValueError):
             return ""

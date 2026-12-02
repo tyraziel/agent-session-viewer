@@ -101,7 +101,9 @@ _PRICING_TABLE: list[tuple[str, ModelPricing]] = [
 def get_pricing(model: str) -> ModelPricing | None:
     """Return Claude pricing for a model ID or shorthand alias."""
     for prefix, pricing in sorted(
-        _PRICING_TABLE, key=lambda item: len(item[0]), reverse=True,
+        _PRICING_TABLE,
+        key=lambda item: len(item[0]),
+        reverse=True,
     ):
         if model.startswith(prefix):
             return pricing
@@ -132,8 +134,7 @@ def cost_by_type(pricing: ModelPricing, usage: dict[str, Any]) -> dict[str, floa
         unclassified = max(0, cache_create_tokens - cache_5m - cache_1h)
         cache_write_1h_rate = (
             pricing.long_context_cache_write_1h
-            if is_long_context
-            and pricing.long_context_cache_write_1h is not None
+            if is_long_context and pricing.long_context_cache_write_1h is not None
             else pricing.cache_write_1h
             if pricing.cache_write_1h is not None
             else rates.cache_write
@@ -152,8 +153,7 @@ def cost_by_type(pricing: ModelPricing, usage: dict[str, Any]) -> dict[str, floa
             _usage_int(usage.get("output_tokens", 0)) * rates.output / 1_000_000
         ),
         "reasoning": (
-            _usage_int(usage.get("reasoning_tokens", 0))
-            * rates.output / 1_000_000
+            _usage_int(usage.get("reasoning_tokens", 0)) * rates.output / 1_000_000
         ),
         "cache_read": cache_read_tokens * rates.cache_read / 1_000_000,
         "cache_create": cache_write_cost,

@@ -19,7 +19,9 @@ def file_content_hash(path: Path) -> str | None:
     except OSError:
         return None
     return _cached_file_content_hash(
-        str(resolved), stat.st_size, stat.st_mtime_ns,
+        str(resolved),
+        stat.st_size,
+        stat.st_mtime_ns,
     )
 
 
@@ -80,7 +82,8 @@ class SessionInfo:
         if self.cwd:
             parts.append(f"cd {self.cwd}")
         template = PROVIDER_RESUME_COMMANDS.get(
-            self.provider, "claude --resume {session_id}",
+            self.provider,
+            "claude --resume {session_id}",
         )
         parts.append(template.format(session_id=self.session_id))
         return " && ".join(parts)
@@ -176,7 +179,8 @@ def discover_projects(
                 if entry.name in projects_by_name:
                     projects_by_name[entry.name].sessions.extend(sessions)
                     projects_by_name[entry.name].sessions.sort(
-                        key=lambda s: s.mtime, reverse=True,
+                        key=lambda s: s.mtime,
+                        reverse=True,
                     )
                 else:
                     projects_by_name[entry.name] = ProjectInfo(
@@ -197,16 +201,18 @@ def _discover_sessions(project_dir: Path) -> list[SessionInfo]:
             stat = f.stat()
             cwd, title = _extract_session_meta(f)
             turn_count, api_call_count = _count_turns_and_api_calls(f)
-            sessions.append(SessionInfo(
-                session_id=f.stem,
-                path=f,
-                size_bytes=stat.st_size,
-                mtime=stat.st_mtime,
-                cwd=cwd,
-                title=title,
-                turn_count=turn_count,
-                api_call_count=api_call_count,
-            ))
+            sessions.append(
+                SessionInfo(
+                    session_id=f.stem,
+                    path=f,
+                    size_bytes=stat.st_size,
+                    mtime=stat.st_mtime,
+                    cwd=cwd,
+                    title=title,
+                    turn_count=turn_count,
+                    api_call_count=api_call_count,
+                )
+            )
     sessions.sort(key=lambda s: s.mtime, reverse=True)
     return sessions
 
@@ -233,21 +239,25 @@ def discover_active_sessions(
                 provider = get_provider(session.provider)
                 if provider:
                     exchanges = provider.extract_tail_exchanges(
-                        session.path, session_id=session.session_id,
+                        session.path,
+                        session_id=session.session_id,
                     )
                 else:
                     exchanges = _extract_tail_exchanges(session.path)
-                active.append(ActiveSessionInfo(
-                    session=session,
-                    project_name=project.name,
-                    exchanges=exchanges,
-                ))
+                active.append(
+                    ActiveSessionInfo(
+                        session=session,
+                        project_name=project.name,
+                        exchanges=exchanges,
+                    )
+                )
     active.sort(key=lambda a: a.session.mtime, reverse=True)
     return active
 
 
 def _extract_tail_exchanges(
-    path: Path, max_exchanges: int = 3,
+    path: Path,
+    max_exchanges: int = 3,
 ) -> list[tuple[str, str]]:
     """Read the tail of a JSONL and return the last few (user, assistant) pairs."""
     messages: list[tuple[str, str]] = []
@@ -281,7 +291,10 @@ def _extract_tail_exchanges(
             elif line_type in ("user", "queue-operation"):
                 user_texts.append(text)
 
-            if len(user_texts) >= max_exchanges and len(assistant_texts) >= max_exchanges:
+            if (
+                len(user_texts) >= max_exchanges
+                and len(assistant_texts) >= max_exchanges
+            ):
                 break
 
         user_texts.reverse()
@@ -379,11 +392,16 @@ def _count_turns_and_api_calls(path: Path) -> tuple[int, int]:
                         obj = json.loads(line)
                     except json.JSONDecodeError:
                         continue
-                    if (obj.get("type") == "queue-operation"
-                            and obj.get("operation") == "enqueue"):
+                    if (
+                        obj.get("type") == "queue-operation"
+                        and obj.get("operation") == "enqueue"
+                    ):
                         content = obj.get("content", "")
-                        if (isinstance(content, str) and content.strip()
-                                and "<task-notification>" not in content):
+                        if (
+                            isinstance(content, str)
+                            and content.strip()
+                            and "<task-notification>" not in content
+                        ):
                             turns += 1
     except OSError:
         pass

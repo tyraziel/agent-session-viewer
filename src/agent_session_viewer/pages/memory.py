@@ -10,11 +10,13 @@ from agent_session_viewer.pages.breadcrumbs import render_breadcrumbs
 
 def create_memory_page(project_name: str, provider: str = "claude"):
     with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):
-        render_breadcrumbs([
-            ("Projects", "/"),
-            (project_name, f"/{provider}/project/{project_name}"),
-            ("Memory", None),
-        ])
+        render_breadcrumbs(
+            [
+                ("Projects", "/"),
+                (project_name, f"/{provider}/project/{project_name}"),
+                ("Memory", None),
+            ]
+        )
         with ui.row().classes("items-center gap-2 w-full"):
             ui.label("Memory").classes("text-2xl font-bold")
             ui.space()
@@ -66,8 +68,10 @@ def _render_memory_card(mem: dict, icon_name: str, color: str):
     description = mem.get("description", "")
     body = mem.get("body", "")
 
-    with ui.card().classes("w-full").style(
-        f"border-left: 3px solid var(--q-{color}); padding: 12px 16px;"
+    with (
+        ui.card()
+        .classes("w-full")
+        .style(f"border-left: 3px solid var(--q-{color}); padding: 12px 16px;")
     ):
         with ui.row().classes("items-center gap-2"):
             ui.icon(icon_name).classes(f"text-{color}")
