@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from agent_session_viewer.config import SessionPath
-from agent_session_viewer.discovery import ProjectInfo, SessionInfo
+from agent_session_viewer.discovery import ProjectInfo, SessionInfo as SessionInfo
 from agent_session_viewer.parser import Session
 from agent_session_viewer.pricing import ModelPricing
 
@@ -26,7 +26,8 @@ class ProviderBase(ABC):
 
     @abstractmethod
     def discover_projects(
-        self, paths: list[Path | SessionPath],
+        self,
+        paths: list[Path | SessionPath],
     ) -> list[ProjectInfo]:
         """Discover projects from the given directories."""
 
@@ -40,12 +41,17 @@ class ProviderBase(ABC):
 
     @abstractmethod
     def extract_tail_exchanges(
-        self, path: Path, max_exchanges: int = 3, session_id: str | None = None,
+        self,
+        path: Path,
+        max_exchanges: int = 3,
+        session_id: str | None = None,
     ) -> list[tuple[str, str]]:
         """Quick tail-read for active session cards."""
 
     def get_session_revision(
-        self, path: Path, session_id: str | None = None,
+        self,
+        path: Path,
+        session_id: str | None = None,
     ) -> tuple[int, ...] | None:
         """Return a cheap change token for polling a session transcript."""
         try:
@@ -55,7 +61,9 @@ class ProviderBase(ABC):
         return stat.st_mtime_ns, stat.st_size
 
     def get_session_mtime(
-        self, path: Path, session_id: str | None = None,
+        self,
+        path: Path,
+        session_id: str | None = None,
     ) -> float:
         """Return the session's last-activity time for the detail header."""
         try:

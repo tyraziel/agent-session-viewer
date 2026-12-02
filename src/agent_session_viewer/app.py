@@ -1,6 +1,6 @@
 """NiceGUI application — routes and dark theme."""
 
-from nicegui import app, ui
+from nicegui import ui
 
 from agent_session_viewer.config import Config
 from agent_session_viewer.pages.history import create_history_page
@@ -27,24 +27,26 @@ def get_ui_state() -> dict:
 
 def _page_setup():
     ui.dark_mode(True)
-    with ui.footer().classes("items-center justify-center").style(
-        "background: #0a0a1a; border-top: 1px solid #2a2a4a; padding: 8px;"
+    with (
+        ui.footer()
+        .classes("items-center justify-center")
+        .style("background: #0a0a1a; border-top: 1px solid #2a2a4a; padding: 8px;")
     ):
         ui.html(
-            'Token cost estimates for '
+            "Token cost estimates for "
             '<a href="https://platform.claude.com/docs/en/about-claude/pricing" '
             'target="_blank" '
             'style="color: #9e9e9e; text-decoration: underline;">'
-            'Anthropic</a> and '
+            "Anthropic</a> and "
             '<a href="https://developers.openai.com/api/docs/pricing" '
             'target="_blank" '
             'style="color: #9e9e9e; text-decoration: underline;">'
-            'OpenAI</a> models are based on publicly available list prices. '
-            ' Prices last checked on October 28, 2026.<br>'
-            'Actual spend may be higher or lower '
-            'due to negotiated rates, billing tier, proxy or gateway providers, '
-            'service tier, modality-specific charges, or pricing changes. '
-            '<strong>These estimates should not be used for accounting purposes.</strong>'
+            "OpenAI</a> models are based on publicly available list prices. "
+            " Prices last checked on October 28, 2026.<br>"
+            "Actual spend may be higher or lower "
+            "due to negotiated rates, billing tier, proxy or gateway providers, "
+            "service tier, modality-specific charges, or pricing changes. "
+            "<strong>These estimates should not be used for accounting purposes.</strong>"
         ).classes("text-xs text-grey-7 text-center")
 
 

@@ -57,11 +57,11 @@ def load_config(config_path: Path | None = None) -> Config:
                         ),
                         include_default=pconf.get("include_default", True),
                         memory_paths=[
-                            Path(p).expanduser()
-                            for p in pconf.get("memory_paths", [])
+                            Path(p).expanduser() for p in pconf.get("memory_paths", [])
                         ],
                         include_default_memory=pconf.get(
-                            "include_default_memory", True,
+                            "include_default_memory",
+                            True,
                         ),
                     )
             else:
@@ -104,11 +104,18 @@ def _parse_session_paths(values: list) -> list[SessionPath]:
                     raw_path,
                 )
                 continue
-            paths.append(SessionPath(
-                Path(raw_path).expanduser(), recursive, deduplicate,
-            ))
+            paths.append(
+                SessionPath(
+                    Path(raw_path).expanduser(),
+                    recursive,
+                    deduplicate,
+                )
+            )
         else:
-            log.warning("Ignoring unsupported session path entry of type %s", type(value).__name__)
+            log.warning(
+                "Ignoring unsupported session path entry of type %s",
+                type(value).__name__,
+            )
     return paths
 
 
@@ -118,7 +125,9 @@ def normalize_session_path(path: Path | SessionPath) -> SessionPath:
 
 
 def resolve_provider_paths(
-    config: Config, provider_slug: str, default_paths: list[Path],
+    config: Config,
+    provider_slug: str,
+    default_paths: list[Path],
 ) -> list[SessionPath]:
     """Resolve session paths for a specific provider."""
     pconf = config.providers.get(provider_slug)
@@ -133,7 +142,9 @@ def resolve_provider_paths(
                 claude_config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
                 if claude_config_dir:
                     dp = Path(claude_config_dir) / "projects"
-                    log.info("Including CLAUDE_CONFIG_DIR for %s: %s", provider_slug, dp)
+                    log.info(
+                        "Including CLAUDE_CONFIG_DIR for %s: %s", provider_slug, dp
+                    )
                     paths.append(SessionPath(dp))
                 else:
                     for dp in default_paths:
@@ -153,7 +164,11 @@ def resolve_provider_paths(
     if provider_slug == "claude":
         claude_config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
         if claude_config_dir:
-            log.info("Including CLAUDE_CONFIG_DIR for %s: %s/projects", provider_slug, claude_config_dir)
+            log.info(
+                "Including CLAUDE_CONFIG_DIR for %s: %s/projects",
+                provider_slug,
+                claude_config_dir,
+            )
             return _dedup([SessionPath(Path(claude_config_dir) / "projects")])
     for dp in default_paths:
         log.info("Including default path for %s: %s", provider_slug, dp)
@@ -161,7 +176,8 @@ def resolve_provider_paths(
 
 
 def _resolve_legacy_paths(
-    config: Config, default_paths: list[Path],
+    config: Config,
+    default_paths: list[Path],
 ) -> list[SessionPath]:
     paths = list(config.session_paths)
     if config.include_default:

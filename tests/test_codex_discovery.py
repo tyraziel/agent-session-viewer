@@ -46,30 +46,38 @@ class CodexDiscoveryTests(unittest.TestCase):
             nested = root / "case" / "artifacts"
             nested.mkdir(parents=True)
             (nested / filename).write_text(
-                json.dumps({
-                    "type": "session_meta",
-                    "payload": {"session_id": session_id, "cwd": "/tmp/project"},
-                }),
+                json.dumps(
+                    {
+                        "type": "session_meta",
+                        "payload": {"session_id": session_id, "cwd": "/tmp/project"},
+                    }
+                ),
                 encoding="utf-8",
             )
             provider = CodexProvider(include_default_memory=False)
 
-            shallow = provider.discover_projects([
-                SessionPath(root, recursive=False),
-            ])
-            recursive = provider.discover_projects([
-                SessionPath(root, recursive=True),
-            ])
+            shallow = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=False),
+                ]
+            )
+            recursive = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
 
         self.assertEqual(shallow, [])
         self.assertEqual(recursive[0].sessions[0].session_id, session_id)
 
     def test_deduplicate_skips_identical_rollout_files(self):
         session_id = "01a0edd1-4968-7f61-8811-bf8b9ed7457d"
-        content = json.dumps({
-            "type": "session_meta",
-            "payload": {"session_id": session_id, "cwd": "/tmp/project"},
-        })
+        content = json.dumps(
+            {
+                "type": "session_meta",
+                "payload": {"session_id": session_id, "cwd": "/tmp/project"},
+            }
+        )
         filename = f"rollout-2026-09-29T11-38-31-{session_id}.jsonl"
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -81,12 +89,16 @@ class CodexDiscoveryTests(unittest.TestCase):
 
             duplicates = CodexProvider(
                 include_default_memory=False,
-            ).discover_projects([
-                SessionPath(root, recursive=True),
-            ])
-            projects = CodexProvider(include_default_memory=False).discover_projects([
-                SessionPath(root, recursive=True, deduplicate=True),
-            ])
+            ).discover_projects(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
+            projects = CodexProvider(include_default_memory=False).discover_projects(
+                [
+                    SessionPath(root, recursive=True, deduplicate=True),
+                ]
+            )
 
         self.assertEqual(len(duplicates[0].sessions), 2)
         self.assertEqual(len(projects), 1)

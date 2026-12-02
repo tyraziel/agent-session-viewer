@@ -101,7 +101,8 @@ class OpencodeProvider(ProviderBase):
         return [DEFAULT_DB_PATH]
 
     def discover_projects(
-        self, paths: list[Path | SessionPath],
+        self,
+        paths: list[Path | SessionPath],
     ) -> list[ProjectInfo]:
         projects_by_name: dict[str, ProjectInfo] = {}
         for db_path in _resolve_dbs(paths):
@@ -114,17 +115,19 @@ class OpencodeProvider(ProviderBase):
                         path=Path(row["directory"]) if row["directory"] else db_path,
                         provider=self.slug,
                     )
-                projects_by_name[name].sessions.append(SessionInfo(
-                    session_id=row["id"],
-                    path=db_path,
-                    size_bytes=row["byte_count"] or 0,
-                    mtime=(row["time_updated"] or 0) / 1000,
-                    provider=self.slug,
-                    cwd=row["directory"] or "",
-                    title=row["title"] or "",
-                    turn_count=row["turn_count"] or 0,
-                    api_call_count=row["api_call_count"] or 0,
-                ))
+                projects_by_name[name].sessions.append(
+                    SessionInfo(
+                        session_id=row["id"],
+                        path=db_path,
+                        size_bytes=row["byte_count"] or 0,
+                        mtime=(row["time_updated"] or 0) / 1000,
+                        provider=self.slug,
+                        cwd=row["directory"] or "",
+                        title=row["title"] or "",
+                        turn_count=row["turn_count"] or 0,
+                        api_call_count=row["api_call_count"] or 0,
+                    )
+                )
 
         for export_path in _resolve_json_exports(paths):
             session = _discover_json_export(export_path)
@@ -148,7 +151,8 @@ class OpencodeProvider(ProviderBase):
 
         projects = list(projects_by_name.values())
         projects.sort(
-            key=lambda p: max(s.mtime for s in p.sessions), reverse=True,
+            key=lambda p: max(s.mtime for s in p.sessions),
+            reverse=True,
         )
         return projects
 
@@ -158,14 +162,19 @@ class OpencodeProvider(ProviderBase):
         return _parse_opencode_session(path, session_id)
 
     def extract_tail_exchanges(
-        self, path: Path, max_exchanges: int = 3, session_id: str | None = None,
+        self,
+        path: Path,
+        max_exchanges: int = 3,
+        session_id: str | None = None,
     ) -> list[tuple[str, str]]:
         if path.suffix.lower() == ".json":
             return _extract_opencode_json_export_tail(path, max_exchanges)
         return _extract_opencode_tail(path, session_id, max_exchanges)
 
     def get_session_revision(
-        self, path: Path, session_id: str | None = None,
+        self,
+        path: Path,
+        session_id: str | None = None,
     ) -> tuple[int, ...] | None:
         if path.suffix.lower() == ".json" or not session_id:
             return super().get_session_revision(path, session_id)
@@ -210,7 +219,9 @@ class OpencodeProvider(ProviderBase):
             conn.close()
 
     def get_session_mtime(
-        self, path: Path, session_id: str | None = None,
+        self,
+        path: Path,
+        session_id: str | None = None,
     ) -> float:
         if path.suffix.lower() == ".json" or not session_id:
             return super().get_session_mtime(path, session_id)
@@ -285,11 +296,7 @@ def _resolve_json_exports(paths: list[Path | SessionPath]) -> list[Path]:
             candidates = [path] if path.suffix.lower() == ".json" else []
         elif path.is_dir():
             recursive = spec.recursive is not False
-            scan = (
-                path.rglob("*ses_*.json")
-                if recursive
-                else path.glob("*ses_*.json")
-            )
+            scan = path.rglob("*ses_*.json") if recursive else path.glob("*ses_*.json")
             candidates = sorted(scan)
         else:
             candidates = []
@@ -318,9 +325,8 @@ def _is_opencode_db(path: Path) -> bool:
         return False
     try:
         tables = {
-            r[0] for r in conn.execute(
-                "select name from sqlite_master where type='table'"
-            )
+            r[0]
+            for r in conn.execute("select name from sqlite_master where type='table'")
         }
         return all(t in tables for t in _REQUIRED_TABLES)
     except sqlite3.Error:
@@ -455,19 +461,23 @@ def _parse_opencode_session(path: Path, session_id: str | None) -> Session:
         if any(m.role == "user" and m.content.strip() for m in msgs):
             if buffer:
                 turn_number += 1
-                session.turns.append(Turn(
-                    number=turn_number,
-                    messages=buffer,
-                ))
+                session.turns.append(
+                    Turn(
+                        number=turn_number,
+                        messages=buffer,
+                    )
+                )
             buffer = []
         buffer.extend(msgs)
 
     if buffer:
         turn_number += 1
-        session.turns.append(Turn(
-            number=turn_number,
-            messages=buffer,
-        ))
+        session.turns.append(
+            Turn(
+                number=turn_number,
+                messages=buffer,
+            )
+        )
 
     return session
 
@@ -497,15 +507,16 @@ def _parse_opencode_json_export(
         if not parsed_messages:
             continue
         if any(
-            item.role == "user" and item.content.strip()
-            for item in parsed_messages
+            item.role == "user" and item.content.strip() for item in parsed_messages
         ):
             if buffer:
                 turn_number += 1
-                session.turns.append(Turn(
-                    number=turn_number,
-                    messages=buffer,
-                ))
+                session.turns.append(
+                    Turn(
+                        number=turn_number,
+                        messages=buffer,
+                    )
+                )
             buffer = []
         buffer.extend(parsed_messages)
 
@@ -551,19 +562,23 @@ def _parse_opencode_export_message(message: dict[str, Any]) -> list[Message]:
         if part_type == "text":
             text = part.get("text", "")
             if isinstance(text, str) and text.strip():
-                output.append(Message(
-                    role=role or "user",
-                    content=text,
-                    raw=raw,
-                ))
+                output.append(
+                    Message(
+                        role=role or "user",
+                        content=text,
+                        raw=raw,
+                    )
+                )
         elif part_type == "reasoning":
             text = part.get("text", "")
             if isinstance(text, str) and text.strip():
-                output.append(Message(
-                    role="assistant",
-                    content=f"[thinking] {text}",
-                    raw=raw,
-                ))
+                output.append(
+                    Message(
+                        role="assistant",
+                        content=f"[thinking] {text}",
+                        raw=raw,
+                    )
+                )
         elif part_type == "tool":
             tool_name = part.get("tool", "")
             call_id = part.get("callID", "")
@@ -573,26 +588,34 @@ def _parse_opencode_export_message(message: dict[str, Any]) -> list[Message]:
             tool_input = state.get("input", {})
             if not isinstance(tool_input, dict):
                 tool_input = {"raw": str(tool_input)}
-            output.append(Message(
-                role="assistant",
-                tool_calls=[ToolCall(
-                    tool_name=tool_name,
-                    tool_input=tool_input,
-                    tool_id=call_id,
-                )],
-                raw=raw,
-            ))
+            output.append(
+                Message(
+                    role="assistant",
+                    tool_calls=[
+                        ToolCall(
+                            tool_name=tool_name,
+                            tool_input=tool_input,
+                            tool_id=call_id,
+                        )
+                    ],
+                    raw=raw,
+                )
+            )
             tool_output, is_error = _tool_output(state)
-            output.append(Message(
-                role="tool_result",
-                tool_results=[ToolResult(
-                    tool_name=tool_name,
-                    output=tool_output,
-                    tool_id=call_id,
-                    is_error=is_error,
-                )],
-                raw=raw,
-            ))
+            output.append(
+                Message(
+                    role="tool_result",
+                    tool_results=[
+                        ToolResult(
+                            tool_name=tool_name,
+                            output=tool_output,
+                            tool_id=call_id,
+                            is_error=is_error,
+                        )
+                    ],
+                    raw=raw,
+                )
+            )
 
     if output and usage:
         output[0].usage = usage
@@ -630,7 +653,8 @@ def _parse_message_row(rows: list[sqlite3.Row]) -> list[Message]:
     if role == "assistant":
         raw_base["requestId"] = mrow["m_id"]
     model = _model_str(
-        m_data.get("modelID", ""), m_data.get("providerID", ""),
+        m_data.get("modelID", ""),
+        m_data.get("providerID", ""),
     )
     usage = _usage_from(m_data)
 
@@ -648,15 +672,23 @@ def _parse_message_row(rows: list[sqlite3.Row]) -> list[Message]:
             text = part.get("text", "")
             if not isinstance(text, str) or not text.strip():
                 continue
-            out.append(Message(
-                role=role or "user", content=text, raw=raw,
-            ))
+            out.append(
+                Message(
+                    role=role or "user",
+                    content=text,
+                    raw=raw,
+                )
+            )
         elif ptype == "reasoning":
             text = part.get("text", "")
             if isinstance(text, str) and text.strip():
-                out.append(Message(
-                    role="assistant", content=f"[thinking] {text}", raw=raw,
-                ))
+                out.append(
+                    Message(
+                        role="assistant",
+                        content=f"[thinking] {text}",
+                        raw=raw,
+                    )
+                )
         elif ptype == "tool":
             tool_name = part.get("tool", "")
             call_id = part.get("callID", "")
@@ -666,26 +698,34 @@ def _parse_message_row(rows: list[sqlite3.Row]) -> list[Message]:
             tool_input = state.get("input", {})
             if not isinstance(tool_input, dict):
                 tool_input = {"raw": str(tool_input)}
-            out.append(Message(
-                role="assistant",
-                tool_calls=[ToolCall(
-                    tool_name=tool_name,
-                    tool_input=tool_input,
-                    tool_id=call_id,
-                )],
-                raw=raw,
-            ))
+            out.append(
+                Message(
+                    role="assistant",
+                    tool_calls=[
+                        ToolCall(
+                            tool_name=tool_name,
+                            tool_input=tool_input,
+                            tool_id=call_id,
+                        )
+                    ],
+                    raw=raw,
+                )
+            )
             output, is_error = _tool_output(state)
-            out.append(Message(
-                role="tool_result",
-                tool_results=[ToolResult(
-                    tool_name=tool_name,
-                    output=output,
-                    tool_id=call_id,
-                    is_error=is_error,
-                )],
-                raw=raw,
-            ))
+            out.append(
+                Message(
+                    role="tool_result",
+                    tool_results=[
+                        ToolResult(
+                            tool_name=tool_name,
+                            output=output,
+                            tool_id=call_id,
+                            is_error=is_error,
+                        )
+                    ],
+                    raw=raw,
+                )
+            )
         # step-start / step-finish carry no displayable content
 
     if out and usage:
@@ -726,7 +766,9 @@ def _extract_opencode_text(content: list) -> str:
 
 
 def _extract_opencode_tail(
-    path: Path, session_id: str | None, max_exchanges: int = 3,
+    path: Path,
+    session_id: str | None,
+    max_exchanges: int = 3,
 ) -> list[tuple[str, str]]:
     if not session_id:
         return []
@@ -780,11 +822,14 @@ def _extract_opencode_json_export_tail(
         assistant_texts = [
             m.content
             for m in turn.messages
-            if m.role == "assistant" and m.content
+            if m.role == "assistant"
+            and m.content
             and not m.content.startswith("[thinking] ")
         ]
         if user_text or assistant_texts:
-            exchanges.append((user_text, assistant_texts[-1] if assistant_texts else ""))
+            exchanges.append(
+                (user_text, assistant_texts[-1] if assistant_texts else "")
+            )
     return exchanges[-max_exchanges:]
 
 
@@ -814,7 +859,8 @@ def _model_from_json(value: Any) -> str:
             return value
     if isinstance(value, dict):
         return _model_str(
-            value.get("id", ""), value.get("providerID", ""),
+            value.get("id", ""),
+            value.get("providerID", ""),
         )
     return str(value)
 

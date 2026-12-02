@@ -45,12 +45,14 @@ def main():
 
     register_provider(ClaudeProvider())
     codex_config = config.providers.get("codex")
-    register_provider(CodexProvider(
-        memory_paths=codex_config.memory_paths if codex_config else None,
-        include_default_memory=(
-            codex_config.include_default_memory if codex_config else True
-        ),
-    ))
+    register_provider(
+        CodexProvider(
+            memory_paths=codex_config.memory_paths if codex_config else None,
+            include_default_memory=(
+                codex_config.include_default_memory if codex_config else True
+            ),
+        )
+    )
     register_provider(OpencodeProvider())
     register_provider(PiProvider())
 

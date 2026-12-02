@@ -3,7 +3,6 @@
 import json
 import re
 import sqlite3
-from dataclasses import field
 from pathlib import Path
 from typing import Any
 
@@ -59,56 +58,100 @@ def _long_rates(
 # page has no separate cache-write price, cache creation is billed at input
 # rates. Long-context rates apply to the whole request above 272K input tokens.
 _CODEX_PRICING: dict[str, ModelPricing] = {
+    "gpt-6.2-astra": _openai_rates(
+        8.00,
+        40.00,
+        0.40,
+        10.00,
+        _long_rates(16.00, 60.00, 0.80, 20.00),
+    ),
+    "gpt-6.2-sol": _openai_rates(
+        2.00,
+        10.00,
+        0.10,
+        2.50,
+        _long_rates(4.00, 15.00, 0.20, 5.00),
+    ),
     "gpt-6-astra": _openai_rates(
-        10.00, 50.00, 1.00, 12.50,
+        10.00,
+        50.00,
+        1.00,
+        12.50,
         _long_rates(20.00, 75.00, 2.00, 25.00),
     ),
     "gpt-6.1-sol": _openai_rates(
-        2.00, 10.00, 0.10, 2.50,
+        2.00,
+        10.00,
+        0.10,
+        2.50,
         _long_rates(4.00, 15.00, 0.20, 5.00),
     ),
     "gpt-6.1-terra": _openai_rates(
-        1.00, 5.00, 0.05, 1.25,
+        1.00,
+        5.00,
+        0.05,
+        1.25,
         _long_rates(2.00, 7.50, 0.10, 2.50),
     ),
     "gpt-6-sol": _openai_rates(
-        2.00, 10.00, 0.20, 2.50,
+        2.00,
+        10.00,
+        0.20,
+        2.50,
         _long_rates(4.00, 15.00, 0.40, 5.00),
     ),
     "gpt-6-luna": _openai_rates(
-        0.10, 0.50, 0.01, 0.125,
+        0.10,
+        0.50,
+        0.01,
+        0.125,
         _long_rates(0.20, 0.75, 0.02, 0.25),
     ),
     "gpt-5.6-sol": _openai_rates(
-        4.00, 20.00, 0.40, 5.00,
+        4.00,
+        20.00,
+        0.40,
+        5.00,
         _long_rates(8.00, 30.00, 0.80, 10.00),
     ),
     "gpt-5.6-terra": _openai_rates(
-        2.00, 12.00, 0.20, 2.50,
+        2.00,
+        12.00,
+        0.20,
+        2.50,
         _long_rates(4.00, 18.00, 0.40, 5.00),
     ),
     "gpt-5.6-luna": _openai_rates(
-        0.20, 1.20, 0.02, 0.25,
+        0.20,
+        1.20,
+        0.02,
+        0.25,
         _long_rates(0.40, 1.80, 0.04, 0.50),
     ),
     "gpt-5.6-cyber": _openai_rates(12.50, 75.00, 1.25, 15.625),
     "gpt-5.5-cyber": _openai_rates(12.50, 75.00, 1.25),
     "gpt-5.5-pro": _openai_rates(
-        30.00, 180.00,
+        30.00,
+        180.00,
         long_context=_long_rates(60.00, 270.00),
     ),
     "gpt-5.5": _openai_rates(
-        5.00, 30.00, 0.50,
+        5.00,
+        30.00,
+        0.50,
         long_context=_long_rates(10.00, 45.00, 1.00),
     ),
     "gpt-5.4-pro": _openai_rates(
-        30.00, 180.00,
+        30.00,
+        180.00,
         long_context=_long_rates(60.00, 270.00),
     ),
     "gpt-5.4-mini": _openai_rates(0.75, 4.50, 0.075),
     "gpt-5.4-nano": _openai_rates(0.20, 1.25, 0.02),
     "gpt-5.4": _openai_rates(
-        2.50, 15.00, 0.25,
+        2.50,
+        15.00,
+        0.25,
         long_context=_long_rates(5.00, 22.50, 0.50),
     ),
     "gpt-5.3-codex": _openai_rates(1.75, 14.00, 0.175),
@@ -140,7 +183,10 @@ _CODEX_PRICING: dict[str, ModelPricing] = {
     "chat-latest": _openai_rates(5.00, 30.00, 0.50),
     "gpt-5-search-api": _openai_rates(1.25, 10.00, 0.125),
     "gpt-daybreak-blue-latest": _openai_rates(
-        4.00, 20.00, 0.40, 5.00,
+        4.00,
+        20.00,
+        0.40,
+        5.00,
         _long_rates(8.00, 30.00, 0.80, 10.00),
     ),
     "gpt-daybreak-red-latest": _openai_rates(12.50, 75.00, 1.25, 15.625),
@@ -204,7 +250,8 @@ class CodexProvider(ProviderBase):
         return [Path.home() / ".codex"]
 
     def discover_projects(
-        self, paths: list[Path | SessionPath],
+        self,
+        paths: list[Path | SessionPath],
     ) -> list[ProjectInfo]:
         projects_by_cwd: dict[str, ProjectInfo] = {}
         session_titles = _load_session_index()
@@ -270,7 +317,8 @@ class CodexProvider(ProviderBase):
 
         projects = list(projects_by_cwd.values())
         projects.sort(
-            key=lambda p: max(s.mtime for s in p.sessions), reverse=True,
+            key=lambda p: max(s.mtime for s in p.sessions),
+            reverse=True,
         )
         return projects
 
@@ -286,7 +334,10 @@ class CodexProvider(ProviderBase):
         return session
 
     def extract_tail_exchanges(
-        self, path: Path, max_exchanges: int = 3, session_id: str | None = None,
+        self,
+        path: Path,
+        max_exchanges: int = 3,
+        session_id: str | None = None,
     ) -> list[tuple[str, str]]:
         return _extract_codex_tail(path, max_exchanges)
 
@@ -352,16 +403,20 @@ def _count_codex_turns(path: Path) -> tuple[int, int]:
                 if '"task_started"' in line:
                     try:
                         obj = json.loads(line)
-                        if (obj.get("type") == "event_msg"
-                                and obj.get("payload", {}).get("type") == "task_started"):
+                        if (
+                            obj.get("type") == "event_msg"
+                            and obj.get("payload", {}).get("type") == "task_started"
+                        ):
                             turns += 1
                     except json.JSONDecodeError:
                         continue
                 elif '"token_count"' in line:
                     try:
                         obj = json.loads(line)
-                        if (obj.get("type") == "event_msg"
-                                and obj.get("payload", {}).get("type") == "token_count"):
+                        if (
+                            obj.get("type") == "event_msg"
+                            and obj.get("payload", {}).get("type") == "token_count"
+                        ):
                             api_calls += 1
                     except json.JSONDecodeError:
                         continue
@@ -408,7 +463,6 @@ def _parse_codex_session(path: Path) -> Session:
 
     current_turn_messages: list[Message] = []
     turn_number = 0
-    current_turn_id = None
     current_model = ""
 
     for obj in lines:
@@ -430,12 +484,13 @@ def _parse_codex_session(path: Path) -> Session:
             if inner == "task_started":
                 if current_turn_messages:
                     turn_number += 1
-                    session.turns.append(Turn(
-                        number=turn_number,
-                        messages=current_turn_messages,
-                    ))
+                    session.turns.append(
+                        Turn(
+                            number=turn_number,
+                            messages=current_turn_messages,
+                        )
+                    )
                 current_turn_messages = []
-                current_turn_id = payload.get("turn_id", "")
             elif inner == "token_count":
                 usage = _codex_token_usage(payload)
                 if usage:
@@ -454,10 +509,12 @@ def _parse_codex_session(path: Path) -> Session:
 
     if current_turn_messages:
         turn_number += 1
-        session.turns.append(Turn(
-            number=turn_number,
-            messages=current_turn_messages,
-        ))
+        session.turns.append(
+            Turn(
+                number=turn_number,
+                messages=current_turn_messages,
+            )
+        )
 
     return session
 
@@ -486,7 +543,8 @@ def _codex_token_usage(payload: dict) -> dict[str, int]:
     reasoning_tokens = _safe_int(last_usage.get("reasoning_output_tokens", 0))
     return {
         "input_tokens": max(
-            0, input_tokens - cached_input_tokens - cache_write_tokens,
+            0,
+            input_tokens - cached_input_tokens - cache_write_tokens,
         ),
         # Codex reports reasoning as a detail within the output token count.
         "output_tokens": max(0, output_tokens - reasoning_tokens),
@@ -522,25 +580,23 @@ def _load_codex_session_memory(
             )
             columns = {
                 row[1]
-                for row in connection.execute(
-                    "pragma table_info(stage1_outputs)"
-                )
+                for row in connection.execute("pragma table_info(stage1_outputs)")
             }
             if not {"thread_id", "raw_memory", "rollout_summary"}.issubset(columns):
                 continue
             generated_at = "generated_at" if "generated_at" in columns else "NULL"
             query = (
-                "select raw_memory, rollout_summary, " + generated_at
+                "select raw_memory, rollout_summary, "
+                + generated_at
                 + " from stage1_outputs where thread_id = ?"
             )
             for raw_memory, rollout_summary, timestamp in connection.execute(
-                query, (session_id,),
+                query,
+                (session_id,),
             ):
                 memory = raw_memory.strip() if isinstance(raw_memory, str) else ""
                 summary = (
-                    rollout_summary.strip()
-                    if isinstance(rollout_summary, str)
-                    else ""
+                    rollout_summary.strip() if isinstance(rollout_summary, str) else ""
                 )
                 if summary or memory:
                     try:
@@ -622,7 +678,9 @@ def _parse_codex_response_item(payload: dict, raw: dict) -> Message | None:
             input_data = {"command": input_data}
         tc = ToolCall(
             tool_name=name,
-            tool_input=input_data if isinstance(input_data, dict) else {"raw": str(input_data)},
+            tool_input=input_data
+            if isinstance(input_data, dict)
+            else {"raw": str(input_data)},
             tool_id=call_id,
         )
         return Message(role="assistant", tool_calls=[tc], raw=raw)
@@ -645,7 +703,8 @@ def _parse_codex_response_item(payload: dict, raw: dict) -> Message | None:
 
 
 def _extract_codex_tail(
-    path: Path, max_exchanges: int = 3,
+    path: Path,
+    max_exchanges: int = 3,
 ) -> list[tuple[str, str]]:
     """Read the tail of a Codex JSONL for active session cards."""
     user_texts: list[str] = []
@@ -682,8 +741,10 @@ def _extract_codex_tail(
             elif role == "user":
                 user_texts.append(text)
 
-            if (len(user_texts) >= max_exchanges
-                    and len(assistant_texts) >= max_exchanges):
+            if (
+                len(user_texts) >= max_exchanges
+                and len(assistant_texts) >= max_exchanges
+            ):
                 break
     except OSError:
         pass

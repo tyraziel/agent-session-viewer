@@ -15,32 +15,42 @@ class ClaudeDiscoveryTests(unittest.TestCase):
             nested.mkdir(parents=True)
             transcript = nested / "session-123.jsonl"
             transcript.write_text(
-                "\n".join([
-                    json.dumps({
-                        "type": "user",
-                        "cwd": "/tmp/claude-project",
-                        "sessionId": "session-123",
-                        "message": {"role": "user", "content": "Hi"},
-                    }),
-                    json.dumps({
-                        "type": "assistant",
-                        "message": {
-                            "role": "assistant",
-                            "model": "claude-sonnet-5",
-                            "content": [{"type": "text", "text": "Hello"}],
-                        },
-                    }),
-                ]),
+                "\n".join(
+                    [
+                        json.dumps(
+                            {
+                                "type": "user",
+                                "cwd": "/tmp/claude-project",
+                                "sessionId": "session-123",
+                                "message": {"role": "user", "content": "Hi"},
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "type": "assistant",
+                                "message": {
+                                    "role": "assistant",
+                                    "model": "claude-sonnet-5",
+                                    "content": [{"type": "text", "text": "Hello"}],
+                                },
+                            }
+                        ),
+                    ]
+                ),
                 encoding="utf-8",
             )
             provider = ClaudeProvider()
 
-            shallow = provider.discover_projects([
-                SessionPath(root, recursive=False),
-            ])
-            recursive = provider.discover_projects([
-                SessionPath(root, recursive=True),
-            ])
+            shallow = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=False),
+                ]
+            )
+            recursive = provider.discover_projects(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
 
         self.assertEqual(shallow, [])
         self.assertEqual(len(recursive), 1)
@@ -48,20 +58,26 @@ class ClaudeDiscoveryTests(unittest.TestCase):
         self.assertEqual(recursive[0].name, "-tmp-claude-project")
 
     def test_deduplicate_skips_identical_claude_transcripts(self):
-        content = "\n".join([
-            json.dumps({
-                "type": "user",
-                "cwd": "/tmp/claude-project",
-                "message": {"role": "user", "content": "Hi"},
-            }),
-            json.dumps({
-                "type": "assistant",
-                "message": {
-                    "role": "assistant",
-                    "content": [{"type": "text", "text": "Hello"}],
-                },
-            }),
-        ])
+        content = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "type": "user",
+                        "cwd": "/tmp/claude-project",
+                        "message": {"role": "user", "content": "Hi"},
+                    }
+                ),
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "role": "assistant",
+                            "content": [{"type": "text", "text": "Hello"}],
+                        },
+                    }
+                ),
+            ]
+        )
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -70,12 +86,16 @@ class ClaudeDiscoveryTests(unittest.TestCase):
                 directory.mkdir()
                 (directory / filename).write_text(content, encoding="utf-8")
 
-            duplicates = ClaudeProvider().discover_projects([
-                SessionPath(root, recursive=True),
-            ])
-            projects = ClaudeProvider().discover_projects([
-                SessionPath(root, recursive=True, deduplicate=True),
-            ])
+            duplicates = ClaudeProvider().discover_projects(
+                [
+                    SessionPath(root, recursive=True),
+                ]
+            )
+            projects = ClaudeProvider().discover_projects(
+                [
+                    SessionPath(root, recursive=True, deduplicate=True),
+                ]
+            )
 
         self.assertEqual(len(duplicates[0].sessions), 2)
         self.assertEqual(len(projects), 1)

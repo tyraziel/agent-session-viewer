@@ -64,9 +64,7 @@ class Turn:
     def turn_type(self) -> str:
         roles = {m.role for m in self.messages}
         has_agent = "agent_result" in roles or any(
-            tc.tool_name == "Agent"
-            for m in self.messages
-            for tc in m.tool_calls
+            tc.tool_name == "Agent" for m in self.messages for tc in m.tool_calls
         )
         if has_agent:
             return "agent"
@@ -109,16 +107,13 @@ class Turn:
         """Wall time the model was working, excluding idle gaps > 10 minutes."""
         timestamps: list[datetime] = []
         for m in self.messages:
-            ts_str = (
-                m.raw.get("timestamp")
-                or m.raw.get("payload", {}).get("timestamp", "")
+            ts_str = m.raw.get("timestamp") or m.raw.get("payload", {}).get(
+                "timestamp", ""
             )
             if not ts_str:
                 continue
             try:
-                timestamps.append(
-                    datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-                )
+                timestamps.append(datetime.fromisoformat(ts_str.replace("Z", "+00:00")))
             except (ValueError, TypeError):
                 continue
         if len(timestamps) < 2:
@@ -259,7 +254,6 @@ def parse_session(path: Path) -> Session:
 
     current_turn_messages: list[Message] = []
     turn_number = 0
-    last_role = None
 
     for line in lines:
         msg = _parse_line(line)
@@ -274,21 +268,24 @@ def parse_session(path: Path) -> Session:
         if msg.role == "user" and msg.content.strip():
             if current_turn_messages:
                 turn_number += 1
-                session.turns.append(Turn(
-                    number=turn_number,
-                    messages=current_turn_messages,
-                ))
+                session.turns.append(
+                    Turn(
+                        number=turn_number,
+                        messages=current_turn_messages,
+                    )
+                )
             current_turn_messages = []
 
         current_turn_messages.append(msg)
-        last_role = msg.role
 
     if current_turn_messages:
         turn_number += 1
-        session.turns.append(Turn(
-            number=turn_number,
-            messages=current_turn_messages,
-        ))
+        session.turns.append(
+            Turn(
+                number=turn_number,
+                messages=current_turn_messages,
+            )
+        )
 
     _correlate_agent_names(session)
     _attach_subagent_sessions(session, path)
@@ -370,19 +367,23 @@ def _parse_subagent_session(path: Path) -> Session:
         if msg.role == "user" and msg.content.strip():
             if current_turn_messages:
                 turn_number += 1
-                session.turns.append(Turn(
-                    number=turn_number,
-                    messages=current_turn_messages,
-                ))
+                session.turns.append(
+                    Turn(
+                        number=turn_number,
+                        messages=current_turn_messages,
+                    )
+                )
             current_turn_messages = []
         current_turn_messages.append(msg)
 
     if current_turn_messages:
         turn_number += 1
-        session.turns.append(Turn(
-            number=turn_number,
-            messages=current_turn_messages,
-        ))
+        session.turns.append(
+            Turn(
+                number=turn_number,
+                messages=current_turn_messages,
+            )
+        )
 
     return session
 
@@ -428,19 +429,20 @@ def _parse_line(line: dict[str, Any]) -> Message | None:
             return None
 
         if isinstance(msg_content, list) and any(
-            isinstance(b, dict) and b.get("type") == "tool_result"
-            for b in msg_content
+            isinstance(b, dict) and b.get("type") == "tool_result" for b in msg_content
         ):
             tool_results = []
             for block in msg_content:
                 if isinstance(block, dict) and block.get("type") == "tool_result":
                     output_text = _extract_content_text(block.get("content", ""))
-                    tool_results.append(ToolResult(
-                        tool_name=block.get("name", ""),
-                        output=output_text,
-                        tool_id=block.get("tool_use_id", ""),
-                        is_error=block.get("is_error", False),
-                    ))
+                    tool_results.append(
+                        ToolResult(
+                            tool_name=block.get("name", ""),
+                            output=output_text,
+                            tool_id=block.get("tool_use_id", ""),
+                            is_error=block.get("is_error", False),
+                        )
+                    )
 
             subagent = None
             tool_use_result = line.get("toolUseResult")
@@ -459,8 +461,10 @@ def _parse_line(line: dict[str, Any]) -> Message | None:
                 )
 
             return Message(
-                role="tool_result", tool_results=tool_results,
-                subagent=subagent, raw=line,
+                role="tool_result",
+                tool_results=tool_results,
+                subagent=subagent,
+                raw=line,
             )
         content = _extract_content(msg_data)
         return Message(role="user", content=content, raw=line)
@@ -476,11 +480,13 @@ def _parse_line(line: dict[str, Any]) -> Message | None:
         if isinstance(msg_content, list):
             for block in msg_content:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
-                    tool_calls.append(ToolCall(
-                        tool_name=block.get("name", ""),
-                        tool_input=block.get("input", {}),
-                        tool_id=block.get("id", ""),
-                    ))
+                    tool_calls.append(
+                        ToolCall(
+                            tool_name=block.get("name", ""),
+                            tool_input=block.get("input", {}),
+                            tool_id=block.get("id", ""),
+                        )
+                    )
 
         return Message(
             role="assistant",
@@ -498,12 +504,14 @@ def _parse_line(line: dict[str, Any]) -> Message | None:
             for block in msg_content:
                 if isinstance(block, dict) and block.get("type") == "tool_result":
                     output_text = _extract_content_text(block.get("content", ""))
-                    tool_results.append(ToolResult(
-                        tool_name=block.get("name", ""),
-                        output=output_text,
-                        tool_id=block.get("tool_use_id", ""),
-                        is_error=block.get("is_error", False),
-                    ))
+                    tool_results.append(
+                        ToolResult(
+                            tool_name=block.get("name", ""),
+                            output=output_text,
+                            tool_id=block.get("tool_use_id", ""),
+                            is_error=block.get("is_error", False),
+                        )
+                    )
 
         return Message(
             role="tool_result",

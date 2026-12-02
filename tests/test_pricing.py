@@ -74,10 +74,13 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(pricing.rates_for(272_000).input, 2.0)
         self.assertEqual(pricing.rates_for(272_001).input, 4.0)
 
-        costs = cost_by_type(pricing, {
-            "input_tokens": 272_001,
-            "output_tokens": 1_000_000,
-        })
+        costs = cost_by_type(
+            pricing,
+            {
+                "input_tokens": 272_001,
+                "output_tokens": 1_000_000,
+            },
+        )
         self.assertEqual(costs["input"], 1.088004)
         self.assertEqual(costs["output"], 15.0)
 
@@ -99,43 +102,92 @@ class PricingTests(unittest.TestCase):
         )
         self.assertEqual(terra.rates_for(272_001).input, 2.0)
 
+    def test_new_openai_gpt_62_model_rates(self):
+        astra = get_codex_pricing("gpt-6.2-astra-20261102")
+        self.assertIsNotNone(astra)
+        self.assertEqual(
+            (astra.input, astra.output, astra.cache_read, astra.cache_write),
+            (8.0, 40.0, 0.4, 10.0),
+        )
+        self.assertEqual(
+            (
+                astra.rates_for(272_001).input,
+                astra.rates_for(272_001).output,
+                astra.rates_for(272_001).cache_read,
+                astra.rates_for(272_001).cache_write,
+            ),
+            (16.0, 60.0, 0.8, 20.0),
+        )
+
+        sol = get_codex_pricing("gpt-6.2-sol")
+        self.assertIsNotNone(sol)
+        self.assertEqual(
+            (sol.input, sol.output, sol.cache_read, sol.cache_write),
+            (2.0, 10.0, 0.1, 2.5),
+        )
+        self.assertEqual(
+            (
+                sol.rates_for(272_001).input,
+                sol.rates_for(272_001).output,
+                sol.rates_for(272_001).cache_read,
+                sol.rates_for(272_001).cache_write,
+            ),
+            (4.0, 15.0, 0.2, 5.0),
+        )
+
     def test_opencode_openai_provider_reprices_long_context_and_cache_tokens(self):
         session = Session(
             session_id="pricing-check",
-            turns=[Turn(number=1, messages=[Message(
-                role="assistant",
-                model="openai/gpt-6-sol",
-                usage={
-                    "input_tokens": 1_000_000,
-                    "output_tokens": 100_000,
-                    "cache_read_input_tokens": 100_000,
-                    "cache_creation_input_tokens": 200_000,
-                },
-            )])],
+            turns=[
+                Turn(
+                    number=1,
+                    messages=[
+                        Message(
+                            role="assistant",
+                            model="openai/gpt-6-sol",
+                            usage={
+                                "input_tokens": 1_000_000,
+                                "output_tokens": 100_000,
+                                "cache_read_input_tokens": 100_000,
+                                "cache_creation_input_tokens": 200_000,
+                            },
+                        )
+                    ],
+                )
+            ],
         )
 
         repriced = _apply_provider_cost(session, OpencodeProvider())
         self.assertAlmostEqual(repriced.estimated_cost, 6.54)
 
     def test_opencode_reasoning_tokens_are_billed_as_output(self):
-        usage = _usage_from({
-            "tokens": {
-                "input": 100,
-                "output": 50,
-                "reasoning": 25,
-                "cache": {"read": 10, "write": 5},
-            },
-        })
+        usage = _usage_from(
+            {
+                "tokens": {
+                    "input": 100,
+                    "output": 50,
+                    "reasoning": 25,
+                    "cache": {"read": 10, "write": 5},
+                },
+            }
+        )
         self.assertEqual(usage["output_tokens"], 50)
         self.assertEqual(usage["reasoning_tokens"], 25)
 
         session = Session(
             session_id="reasoning-check",
-            turns=[Turn(number=1, messages=[Message(
-                role="assistant",
-                model="openai/gpt-6-luna",
-                usage=usage,
-            )])],
+            turns=[
+                Turn(
+                    number=1,
+                    messages=[
+                        Message(
+                            role="assistant",
+                            model="openai/gpt-6-luna",
+                            usage=usage,
+                        )
+                    ],
+                )
+            ],
         )
         self.assertEqual(session.turns[0].total_tokens, 175)
         costs = _apply_provider_cost(session, OpencodeProvider()).cost_by_type
@@ -196,21 +248,24 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(assistant.usage["reasoning_tokens"], 20)
         self.assertAlmostEqual(
             _apply_provider_cost(
-                session, CodexProvider(include_default_memory=False),
+                session,
+                CodexProvider(include_default_memory=False),
             ).estimated_cost,
             0.0001345,
         )
 
     def test_codex_usage_without_cache_write_field_remains_supported(self):
-        usage = _codex_token_usage({
-            "info": {
-                "last_token_usage": {
-                    "input_tokens": 1_000,
-                    "cached_input_tokens": 200,
-                    "output_tokens": 100,
+        usage = _codex_token_usage(
+            {
+                "info": {
+                    "last_token_usage": {
+                        "input_tokens": 1_000,
+                        "cached_input_tokens": 200,
+                        "output_tokens": 100,
+                    },
                 },
-            },
-        })
+            }
+        )
 
         self.assertEqual(usage["input_tokens"], 800)
         self.assertEqual(usage["cache_read_input_tokens"], 200)
@@ -227,11 +282,21 @@ class PricingTests(unittest.TestCase):
 
         session = Session(
             session_id="qwen-check",
-            turns=[Turn(number=1, messages=[Message(
-                role="assistant",
-                model="qwen/qwen3-coder",
-                usage={"input_tokens": 1_000_000, "output_tokens": 1_000_000},
-            )])],
+            turns=[
+                Turn(
+                    number=1,
+                    messages=[
+                        Message(
+                            role="assistant",
+                            model="qwen/qwen3-coder",
+                            usage={
+                                "input_tokens": 1_000_000,
+                                "output_tokens": 1_000_000,
+                            },
+                        )
+                    ],
+                )
+            ],
         )
         self.assertEqual(
             _apply_provider_cost(session, OpencodeProvider()).estimated_cost,

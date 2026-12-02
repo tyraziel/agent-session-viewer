@@ -31,7 +31,8 @@ class ClaudeProvider(ProviderBase):
         return [Path.home() / ".claude" / "projects"]
 
     def discover_projects(
-        self, paths: list[Path | SessionPath],
+        self,
+        paths: list[Path | SessionPath],
     ) -> list[ProjectInfo]:
         projects_by_name: dict[str, ProjectInfo] = {}
         seen_sessions: set[Path] = set()
@@ -48,7 +49,8 @@ class ClaudeProvider(ProviderBase):
             if name in projects_by_name:
                 projects_by_name[name].sessions.extend(new_sessions)
                 projects_by_name[name].sessions.sort(
-                    key=lambda s: s.mtime, reverse=True,
+                    key=lambda s: s.mtime,
+                    reverse=True,
                 )
             else:
                 projects_by_name[name] = ProjectInfo(
@@ -81,8 +83,14 @@ class ClaudeProvider(ProviderBase):
                     and not is_duplicate(projects_dir)
                 ):
                     session = self._session_info(projects_dir)
-                    slug = _claude_cwd_to_slug(session.cwd) if session.cwd else projects_dir.parent.name
-                    project_path = Path(session.cwd) if session.cwd else projects_dir.parent
+                    slug = (
+                        _claude_cwd_to_slug(session.cwd)
+                        if session.cwd
+                        else projects_dir.parent.name
+                    )
+                    project_path = (
+                        Path(session.cwd) if session.cwd else projects_dir.parent
+                    )
                     add_sessions(slug, project_path, [session])
                 continue
 
@@ -91,9 +99,8 @@ class ClaudeProvider(ProviderBase):
 
             if spec.recursive is True:
                 for transcript in projects_dir.rglob("*.jsonl"):
-                    if (
-                        not _is_claude_session_file(transcript)
-                        or is_duplicate(transcript)
+                    if not _is_claude_session_file(transcript) or is_duplicate(
+                        transcript
                     ):
                         continue
                     session = self._session_info(transcript)
@@ -109,7 +116,8 @@ class ClaudeProvider(ProviderBase):
                 continue
 
             direct_files = [
-                transcript for transcript in projects_dir.iterdir()
+                transcript
+                for transcript in projects_dir.iterdir()
                 if transcript.is_file()
                 and transcript.suffix == ".jsonl"
                 and _is_claude_session_file(transcript)
@@ -124,9 +132,7 @@ class ClaudeProvider(ProviderBase):
                         if session.cwd
                         else projects_dir.name
                     )
-                    project_path = (
-                        Path(session.cwd) if session.cwd else projects_dir
-                    )
+                    project_path = Path(session.cwd) if session.cwd else projects_dir
                     add_sessions(slug, project_path, [session])
                 if spec.recursive is False:
                     continue
@@ -137,14 +143,16 @@ class ClaudeProvider(ProviderBase):
                 if not entry.is_dir():
                     continue
                 sessions = [
-                    session for session in self._discover_sessions(entry)
+                    session
+                    for session in self._discover_sessions(entry)
                     if not is_duplicate(session.path)
                 ]
                 if sessions:
                     add_sessions(entry.name, entry, sessions)
         projects = list(projects_by_name.values())
         projects.sort(
-            key=lambda p: max(s.mtime for s in p.sessions), reverse=True,
+            key=lambda p: max(s.mtime for s in p.sessions),
+            reverse=True,
         )
         return projects
 
@@ -176,7 +184,10 @@ class ClaudeProvider(ProviderBase):
         return parse_session(path)
 
     def extract_tail_exchanges(
-        self, path: Path, max_exchanges: int = 3, session_id: str | None = None,
+        self,
+        path: Path,
+        max_exchanges: int = 3,
+        session_id: str | None = None,
     ) -> list[tuple[str, str]]:
         return _extract_tail_exchanges(path, max_exchanges)
 

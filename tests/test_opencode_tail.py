@@ -57,7 +57,8 @@ class OpencodeTailTests(unittest.TestCase):
             conn.close()
 
             exchanges = OpencodeProvider().extract_tail_exchanges(
-                path, session_id="session-1",
+                path,
+                session_id="session-1",
             )
 
         self.assertEqual(

@@ -29,13 +29,19 @@ def render_breadcrumbs(
             if i:
                 ui.label("›").classes("text-grey-7 text-sm select-none")
             if path is None:
-                current = ui.label(label).classes(
-                    "text-sm font-semibold text-grey-3 truncate"
-                ).style("max-width: 460px;")
+                current = (
+                    ui.label(label)
+                    .classes("text-sm font-semibold text-grey-3 truncate")
+                    .style("max-width: 460px;")
+                )
             else:
-                crumb = ui.label(label).classes(
-                    "text-sm text-grey-5 hover:text-primary "
-                    "cursor-pointer transition-colors truncate"
-                ).style("max-width: 340px;")
+                crumb = (
+                    ui.label(label)
+                    .classes(
+                        "text-sm text-grey-5 hover:text-primary "
+                        "cursor-pointer transition-colors truncate"
+                    )
+                    .style("max-width: 340px;")
+                )
                 crumb.on("click", lambda p=path: ui.navigate.to(p))
     return row, current

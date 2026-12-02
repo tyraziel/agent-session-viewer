@@ -16,15 +16,18 @@ def create_session_list_page(project_name: str, provider: str = "claude"):
     state = {"sessions": []}
 
     with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):
-        render_breadcrumbs([
-            ("Projects", "/"),
-            (project_name, None),
-        ])
+        render_breadcrumbs(
+            [
+                ("Projects", "/"),
+                (project_name, None),
+            ]
+        )
         with ui.row().classes("items-center gap-2 w-full"):
             ui.label(project_name).classes("text-2xl font-bold")
             ui.space()
             ui.button(
-                "Memory", icon="psychology",
+                "Memory",
+                icon="psychology",
                 on_click=lambda: ui.navigate.to(
                     f"/{provider}/project/{project_name}/memory"
                 ),
@@ -38,8 +41,11 @@ def create_session_list_page(project_name: str, provider: str = "claude"):
             if projects is None:
                 return
             project = next(
-                (p for p in projects
-                 if p.name == project_name and p.provider == provider),
+                (
+                    p
+                    for p in projects
+                    if p.name == project_name and p.provider == provider
+                ),
                 None,
             )
             if not project:
@@ -73,9 +79,13 @@ def _render(sessions, container, stats_label, provider, project_name):
             session_provider = session.provider or provider
             provider_color = PROVIDER_COLORS.get(session_provider, "grey")
 
-            with ui.card().classes("w-full cursor-pointer").on(
-                "click",
-                lambda u=session_url: ui.navigate.to(u),
+            with (
+                ui.card()
+                .classes("w-full cursor-pointer")
+                .on(
+                    "click",
+                    lambda u=session_url: ui.navigate.to(u),
+                )
             ):
                 with ui.row().classes("items-center gap-3 w-full"):
                     activity = get_activity_indicator(session.mtime)
@@ -99,7 +109,8 @@ def _render(sessions, container, stats_label, provider, project_name):
                                         color="grey",
                                     ).classes("text-xs")
                                 ui.badge(
-                                    session_provider, color=provider_color,
+                                    session_provider,
+                                    color=provider_color,
                                 ).classes("text-xs")
                             ui.label(session.session_id).classes(
                                 "text-xs text-grey-5"
@@ -120,11 +131,16 @@ def _render(sessions, container, stats_label, provider, project_name):
                                         color="grey",
                                     ).classes("text-xs")
                                 ui.badge(
-                                    session_provider, color=provider_color,
+                                    session_provider,
+                                    color=provider_color,
                                 ).classes("text-xs")
                         with ui.row().classes("gap-4 items-center"):
-                            ui.label(f"Session File Size: {size}").classes("text-xs text-grey-6")
-                            ui.label(f"Last Active: {ago}").classes("text-xs text-grey-6")
+                            ui.label(f"Session File Size: {size}").classes(
+                                "text-xs text-grey-6"
+                            )
+                            ui.label(f"Last Active: {ago}").classes(
+                                "text-xs text-grey-6"
+                            )
                         cmd = session.resume_command
                         with ui.row().classes("items-center gap-1 mt-1"):
                             ui.label(cmd).classes("text-xs text-grey-5").style(

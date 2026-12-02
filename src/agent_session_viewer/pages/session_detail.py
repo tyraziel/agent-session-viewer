@@ -6,24 +6,38 @@ from nicegui import run, ui
 
 from agent_session_viewer.discovery import PROVIDER_COLORS, discover_all_projects
 from agent_session_viewer.providers import get_provider
-from agent_session_viewer.formatting import format_duration, format_duration_ago, get_activity_indicator
-from agent_session_viewer.parser import Message, Session, SubAgentInfo, Turn, parse_session
+from agent_session_viewer.formatting import (
+    format_duration,
+    format_duration_ago,
+    get_activity_indicator,
+)
+from agent_session_viewer.parser import (
+    Message,
+    Session,
+    SubAgentInfo,
+    Turn,
+    parse_session,
+)
 from agent_session_viewer.pages.breadcrumbs import render_breadcrumbs
 from agent_session_viewer.pricing import cost_by_type
 
 
 def create_session_detail_page(
-    project_name: str, session_id: str, provider: str = "claude",
+    project_name: str,
+    session_id: str,
+    provider: str = "claude",
 ):
     state = {"session": None, "last_revision": None, "session_path": None}
     expanded_turns: set[int] = set()
 
     with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-4"):
-        _, crumb_current = render_breadcrumbs([
-            ("Projects", "/"),
-            (project_name, f"/{provider}/project/{project_name}"),
-            (session_id[:12], None),
-        ])
+        _, crumb_current = render_breadcrumbs(
+            [
+                ("Projects", "/"),
+                (project_name, f"/{provider}/project/{project_name}"),
+                (session_id[:12], None),
+            ]
+        )
         header_label = ui.label("Loading...").classes("text-2xl font-bold")
 
         meta_row = ui.row().classes("items-center gap-4")
@@ -34,7 +48,14 @@ def create_session_detail_page(
             ui.space()
             turns_label = ui.label("").classes("text-xs text-grey-6")
             limit_select = ui.select(
-                options={10: "10", 25: "25", 50: "50", 100: "100", 200: "200", 0: "All"},
+                options={
+                    10: "10",
+                    25: "25",
+                    50: "50",
+                    100: "100",
+                    200: "200",
+                    0: "All",
+                },
                 value=25,
                 label="Show",
             ).classes("w-24")
@@ -46,8 +67,7 @@ def create_session_detail_page(
         if projects is None:
             return
         project = next(
-            (p for p in projects
-             if p.name == project_name and p.provider == provider),
+            (p for p in projects if p.name == project_name and p.provider == provider),
             None,
         )
         if not project:
@@ -67,20 +87,34 @@ def create_session_detail_page(
         state["provider"] = provider
         prov = get_provider(provider)
         session = await run.io_bound(
-            _parse, prov, session_info.path, session_id,
+            _parse,
+            prov,
+            session_info.path,
+            session_id,
         )
         state["session"] = session
         state["last_revision"] = _session_revision(
-            prov, session_info.path, session_info.session_id,
+            prov,
+            session_info.path,
+            session_info.session_id,
         )
 
         if crumb_current:
             crumb_current.text = state["title"] or session_id[:12]
 
         _render_session(
-            session, header_label, meta_row, summary_container,
-            turns_container, turns_label, expanded_turns, session_info.mtime,
-            state["resume_command"], state["title"], limit_select, prov,
+            session,
+            header_label,
+            meta_row,
+            summary_container,
+            turns_container,
+            turns_label,
+            expanded_turns,
+            session_info.mtime,
+            state["resume_command"],
+            state["title"],
+            limit_select,
+            prov,
         )
 
     async def poll():
@@ -93,7 +127,10 @@ def create_session_detail_page(
         current_revision = _session_revision(prov, Path(path), session_id)
         if current_revision is not None and current_revision != state["last_revision"]:
             session = await run.io_bound(
-                _parse, prov, path, session_id,
+                _parse,
+                prov,
+                path,
+                session_id,
             )
             if session is None:
                 return
@@ -101,17 +138,29 @@ def create_session_detail_page(
             state["last_revision"] = current_revision
             current_mtime = _session_mtime(prov, Path(path), session_id)
             _render_session(
-                session, header_label, meta_row, summary_container,
-                turns_container, turns_label, expanded_turns, current_mtime,
-                state.get("resume_command", ""), state.get("title", ""),
-                limit_select, prov,
+                session,
+                header_label,
+                meta_row,
+                summary_container,
+                turns_container,
+                turns_label,
+                expanded_turns,
+                current_mtime,
+                state.get("resume_command", ""),
+                state.get("title", ""),
+                limit_select,
+                prov,
             )
 
     def _on_limit_change():
         session = state["session"]
         if session:
             _render_turns(
-                session, turns_container, turns_label, expanded_turns, limit_select,
+                session,
+                turns_container,
+                turns_label,
+                expanded_turns,
+                limit_select,
             )
 
     limit_select.on("update:model-value", _on_limit_change)
@@ -188,8 +237,11 @@ def _render_session(
             color, icon = activity
             ui.icon(icon).classes(f"text-{color} animate-pulse")
         total_tools = sum(
-            len(tc) for turn in session.turns
-            for m in turn.messages for tc in [m.tool_calls] if tc
+            len(tc)
+            for turn in session.turns
+            for m in turn.messages
+            for tc in [m.tool_calls]
+            if tc
         )
         ui.badge(f"{session.total_turns} turns", color="primary").classes("text-xs")
         ui.badge(f"{session.api_call_count} API calls", color="grey").classes("text-xs")
@@ -216,7 +268,8 @@ def _render_session(
         )
         if resume_command:
             ui.button(
-                "Resume command", icon="content_copy",
+                "Resume command",
+                icon="content_copy",
                 on_click=lambda: ui.run_javascript(
                     f"navigator.clipboard.writeText({resume_command!r})"
                 ),
@@ -311,14 +364,13 @@ def _apply_provider_cost(session: Session, prov) -> Session:
             if pricing is None:
                 continue
             msg.cost_by_type = cost_by_type(  # type: ignore[attr-defined]
-                pricing, msg.usage,
+                pricing,
+                msg.usage,
             )
             priced = True
     if not priced:
         return session
-    turns = [
-        _PricedTurn(number=t.number, messages=t.messages) for t in session.turns
-    ]
+    turns = [_PricedTurn(number=t.number, messages=t.messages) for t in session.turns]
     return _PricedSession(
         session_id=session.session_id,
         model=session.model,
@@ -343,14 +395,18 @@ def _render_session_summary(session: Session):
         return
 
     title = "Session Summary" if summary else "Session Memory"
-    with ui.card().classes("w-full").style(
-        "background: #1a1a2e; border: 1px solid #2a2a4a;"
+    with (
+        ui.card()
+        .classes("w-full")
+        .style("background: #1a1a2e; border: 1px solid #2a2a4a;")
     ):
         ui.label(title).classes("text-sm font-bold")
         _render_text_block(content)
         if summary and memory and memory != summary:
-            with ui.expansion("Memory details").classes("w-full mt-1").props(
-                "dense header-class=text-grey-6"
+            with (
+                ui.expansion("Memory details")
+                .classes("w-full mt-1")
+                .props("dense header-class=text-grey-6")
             ):
                 _render_text_block(memory)
 
@@ -377,14 +433,17 @@ def _render_token_summary(session: Session):
     if total == 0:
         return
 
-    with ui.card().classes("w-full").style(
-        "background: #1a1a2e; border: 1px solid #2a2a4a;"
+    with (
+        ui.card()
+        .classes("w-full")
+        .style("background: #1a1a2e; border: 1px solid #2a2a4a;")
     ):
         with ui.row().classes("items-center gap-2"):
             ui.label("Token Summary").classes("text-sm font-bold")
             if total_cost > 0:
                 ui.badge(
-                    f"~{_format_cost(total_cost)}", color="green",
+                    f"~{_format_cost(total_cost)}",
+                    color="green",
                 ).classes("text-xs").tooltip(
                     "Estimated from published list prices. "
                     "Context tier is inferred from input and cache token "
@@ -437,7 +496,9 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
     tokens = turn.total_tokens
     conversation = _get_turn_conversation(turn)
     tool_count = sum(len(m.tool_calls) for m in turn.messages)
-    agent_results = [m for m in turn.messages if m.role == "agent_result" and m.subagent]
+    agent_results = [
+        m for m in turn.messages if m.role == "agent_result" and m.subagent
+    ]
     agent_count = sum(
         1 for m in turn.messages for tc in m.tool_calls if tc.tool_name == "Agent"
     )
@@ -446,8 +507,10 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
     turn_dur = turn.duration_seconds
 
     border_color = "#9c27b0" if turn_type == "agent" else "var(--q-primary)"
-    with ui.card().classes("w-full").style(
-        f"border-left: 3px solid {border_color}; padding: 12px 16px;"
+    with (
+        ui.card()
+        .classes("w-full")
+        .style(f"border-left: 3px solid {border_color}; padding: 12px 16px;")
     ):
         with ui.row().classes("items-center gap-2 w-full"):
             ui.label(f"Turn {turn.number}").classes("text-xs font-bold")
@@ -475,7 +538,8 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
                 ).classes("text-xs")
             if turn_dur > 0:
                 ui.badge(
-                    format_duration(turn_dur), color="blue-grey",
+                    format_duration(turn_dur),
+                    color="blue-grey",
                 ).classes("text-xs")
 
         # conversation recap
@@ -485,14 +549,18 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
                     if role == "user":
                         with ui.row().classes("items-start gap-2"):
                             ui.icon("person").classes("text-primary text-sm mt-1")
-                            with ui.element("div").classes("flex-grow").style(
-                                "background: rgba(33, 150, 243, 0.08); "
-                                "border-radius: 8px; padding: 8px 12px;"
+                            with (
+                                ui.element("div")
+                                .classes("flex-grow")
+                                .style(
+                                    "background: rgba(33, 150, 243, 0.08); "
+                                    "border-radius: 8px; padding: 8px 12px;"
+                                )
                             ):
                                 ui.html(
                                     f'<pre style="white-space: pre-wrap; '
                                     f"word-break: break-word; margin: 0; "
-                                    f'font-size: 0.8rem; max-height: 150px; '
+                                    f"font-size: 0.8rem; max-height: 150px; "
                                     f'overflow-y: auto;">'
                                     f"{_escape_html(content)}</pre>"
                                 )
@@ -501,28 +569,36 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
                             ui.icon("psychology").classes("text-sm mt-1").style(
                                 "color: #d6bd72;"
                             )
-                            with ui.element("div").classes("flex-grow").style(
-                                "background: rgba(214, 189, 114, 0.08); "
-                                "border-radius: 8px; padding: 8px 12px;"
+                            with (
+                                ui.element("div")
+                                .classes("flex-grow")
+                                .style(
+                                    "background: rgba(214, 189, 114, 0.08); "
+                                    "border-radius: 8px; padding: 8px 12px;"
+                                )
                             ):
                                 ui.html(
                                     f'<pre style="white-space: pre-wrap; '
                                     f"word-break: break-word; margin: 0; "
-                                    f'font-size: 0.8rem; max-height: 150px; '
+                                    f"font-size: 0.8rem; max-height: 150px; "
                                     f'overflow-y: auto; color: #d6bd72;">'
                                     f"{_escape_html(content)}</pre>"
                                 )
                     else:
                         with ui.row().classes("items-start gap-2"):
                             ui.icon("smart_toy").classes("text-green text-sm mt-1")
-                            with ui.element("div").classes("flex-grow").style(
-                                "background: rgba(76, 175, 80, 0.08); "
-                                "border-radius: 8px; padding: 8px 12px;"
+                            with (
+                                ui.element("div")
+                                .classes("flex-grow")
+                                .style(
+                                    "background: rgba(76, 175, 80, 0.08); "
+                                    "border-radius: 8px; padding: 8px 12px;"
+                                )
                             ):
                                 ui.html(
                                     f'<pre style="white-space: pre-wrap; '
                                     f"word-break: break-word; margin: 0; "
-                                    f'font-size: 0.8rem; max-height: 150px; '
+                                    f"font-size: 0.8rem; max-height: 150px; "
                                     f'overflow-y: auto;">'
                                     f"{_escape_html(content)}</pre>"
                                 )
@@ -535,8 +611,10 @@ def _render_turn_row(turn: Turn, expanded_turns: set[int]):
 
         # expandable full details
         is_open = turn.number in expanded_turns
-        exp = ui.expansion("Full details", value=is_open).classes("w-full mt-2").props(
-            "dense header-class=text-grey-6"
+        exp = (
+            ui.expansion("Full details", value=is_open)
+            .classes("w-full mt-2")
+            .props("dense header-class=text-grey-6")
         )
 
         def _on_toggle(e, tn=turn.number):
@@ -568,9 +646,13 @@ def _render_turn_token_breakdown(turn: Turn):
     turn_cost = turn.estimated_cost
     cbt = turn.cost_by_type
 
-    with ui.element("div").classes("w-full mb-2").style(
-        "background: #0d0d1a; border: 1px solid #1a1a2a; "
-        "border-radius: 4px; padding: 8px 12px;"
+    with (
+        ui.element("div")
+        .classes("w-full mb-2")
+        .style(
+            "background: #0d0d1a; border: 1px solid #1a1a2a; "
+            "border-radius: 4px; padding: 8px 12px;"
+        )
     ):
         with ui.grid(columns=12 if reasoning > 0 else 9).classes("gap-1"):
             ui.label("Input:").classes("text-xs text-grey-7")
@@ -627,7 +709,8 @@ def _render_message(msg: Message):
             if msg.content:
                 if msg.role == "assistant" and _is_reasoning_content(msg.content):
                     _render_text_block(
-                        msg.content, inline_style="color: #d6bd72;",
+                        msg.content,
+                        inline_style="color: #d6bd72;",
                     )
                 else:
                     _render_text_block(msg.content)
@@ -669,10 +752,14 @@ def _render_message(msg: Message):
 
 def _render_agent_result_card(info: SubAgentInfo):
     status_color = "green" if info.status == "completed" else "red"
-    with ui.card().classes("w-full").style(
-        "background: rgba(156, 39, 176, 0.08); "
-        "border-left: 3px solid #9c27b0; "
-        "padding: 12px 16px;"
+    with (
+        ui.card()
+        .classes("w-full")
+        .style(
+            "background: rgba(156, 39, 176, 0.08); "
+            "border-left: 3px solid #9c27b0; "
+            "padding: 12px 16px;"
+        )
     ):
         with ui.row().classes("items-center gap-2 w-full"):
             ui.icon("groups").classes("text-purple text-sm")
@@ -702,16 +789,20 @@ def _render_agent_result_card(info: SubAgentInfo):
                     ).classes("text-xs text-grey-6")
 
         if info.result:
-            with ui.expansion("Result").classes("w-full mt-1").props(
-                "dense header-class=text-grey-6"
+            with (
+                ui.expansion("Result")
+                .classes("w-full mt-1")
+                .props("dense header-class=text-grey-6")
             ):
                 _render_text_block(info.result)
 
         if info.session and info.session.turns:
             turn_count = len(info.session.turns)
             label = f"Conversation ({turn_count} turn{'s' if turn_count != 1 else ''})"
-            with ui.expansion(label).classes("w-full mt-1").props(
-                "dense header-class=text-grey-6"
+            with (
+                ui.expansion(label)
+                .classes("w-full mt-1")
+                .props("dense header-class=text-grey-6")
             ):
                 _render_subagent_conversation(info.session)
 
@@ -720,12 +811,12 @@ def _render_subagent_conversation(session):
     """Render a subagent's conversation as a compact turn list."""
     for turn in session.turns:
         conversation = _get_turn_conversation(turn)
-        tool_calls = [
-            tc for m in turn.messages for tc in m.tool_calls
-        ]
+        tool_calls = [tc for m in turn.messages for tc in m.tool_calls]
 
-        with ui.row().classes("items-start gap-2 py-1 w-full").style(
-            "border-left: 2px solid #9c27b044; padding-left: 8px;"
+        with (
+            ui.row()
+            .classes("items-start gap-2 py-1 w-full")
+            .style("border-left: 2px solid #9c27b044; padding-left: 8px;")
         ):
             with ui.column().classes("gap-1 w-full"):
                 with ui.row().classes("items-center gap-2"):
@@ -745,9 +836,7 @@ def _render_subagent_conversation(session):
                 for role, content in conversation:
                     if role == "user":
                         with ui.row().classes("items-start gap-1"):
-                            ui.icon("person").classes(
-                                "text-primary text-xs mt-1"
-                            )
+                            ui.icon("person").classes("text-primary text-xs mt-1")
                             _render_text_block(content)
                     elif _is_reasoning_content(content):
                         with ui.row().classes("items-start gap-1"):
@@ -755,13 +844,12 @@ def _render_subagent_conversation(session):
                                 "color: #d6bd72;"
                             )
                             _render_text_block(
-                                content, inline_style="color: #d6bd72;",
+                                content,
+                                inline_style="color: #d6bd72;",
                             )
                     else:
                         with ui.row().classes("items-start gap-1"):
-                            ui.icon("smart_toy").classes(
-                                "text-green text-xs mt-1"
-                            )
+                            ui.icon("smart_toy").classes("text-green text-xs mt-1")
                             _render_text_block(content)
 
 
@@ -777,8 +865,10 @@ def _render_agent_tool_call(tc):
             ui.badge(subagent_type, color="deep-purple-3").classes("text-xs")
 
     if prompt:
-        with ui.expansion("Prompt").classes("w-full").props(
-            "dense header-class=text-grey-6"
+        with (
+            ui.expansion("Prompt")
+            .classes("w-full")
+            .props("dense header-class=text-grey-6")
         ):
             _render_text_block(prompt)
 
