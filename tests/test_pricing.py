@@ -55,6 +55,46 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(costs["input"], 0.0500005)
         self.assertEqual(costs["cache_create"], 0.000001)
 
+    def test_new_claude_fable_and_mythos_52_rates(self):
+        for model in (
+            "claude-fable-5-2-20261210",
+            "claude-mythos-5-2-20261210",
+        ):
+            with self.subTest(model=model):
+                pricing = get_pricing(model)
+                self.assertIsNotNone(pricing)
+                self.assertEqual(
+                    (
+                        pricing.input,
+                        pricing.output,
+                        pricing.cache_read,
+                        pricing.cache_write,
+                        pricing.cache_write_1h,
+                    ),
+                    (8.0, 40.0, 0.2, 10.0, 16.0),
+                )
+
+        costs = estimate_usage_cost(
+            "claude-fable-5-2",
+            {
+                "input_tokens": 1_000_000,
+                "output_tokens": 1_000_000,
+                "cache_read_input_tokens": 1_000_000,
+                "cache_creation_input_tokens": 1_000_000,
+                "cache_creation": {"ephemeral_1h_input_tokens": 1_000_000},
+            },
+        )
+        self.assertEqual(
+            costs,
+            {
+                "input": 8.0,
+                "output": 40.0,
+                "reasoning": 0.0,
+                "cache_read": 0.2,
+                "cache_create": 16.0,
+            },
+        )
+
     def test_claude_cache_creation_uses_ttl_breakdown(self):
         costs = estimate_usage_cost(
             "claude-opus-5-5",
@@ -133,6 +173,23 @@ class PricingTests(unittest.TestCase):
                 sol.rates_for(272_001).cache_write,
             ),
             (4.0, 15.0, 0.2, 5.0),
+        )
+
+    def test_new_openai_gpt_63_astra_model_rates(self):
+        astra = get_codex_pricing("gpt-6.3-astra-20261210")
+        self.assertIsNotNone(astra)
+        self.assertEqual(
+            (astra.input, astra.output, astra.cache_read, astra.cache_write),
+            (8.0, 40.0, 0.4, 10.0),
+        )
+        self.assertEqual(
+            (
+                astra.rates_for(272_001).input,
+                astra.rates_for(272_001).output,
+                astra.rates_for(272_001).cache_read,
+                astra.rates_for(272_001).cache_write,
+            ),
+            (16.0, 60.0, 0.8, 20.0),
         )
 
     def test_opencode_openai_provider_reprices_long_context_and_cache_tokens(self):

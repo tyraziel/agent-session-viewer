@@ -42,7 +42,7 @@ def _page_setup():
             'target="_blank" '
             'style="color: #9e9e9e; text-decoration: underline;">'
             "OpenAI</a> models are based on publicly available list prices. "
-            " Prices last checked on October 28, 2026.<br>"
+            " Prices last checked on December 17, 2026.<br>"
             "Actual spend may be higher or lower "
             "due to negotiated rates, billing tier, proxy or gateway providers, "
             "service tier, modality-specific charges, or pricing changes. "

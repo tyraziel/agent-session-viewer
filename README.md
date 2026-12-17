@@ -189,7 +189,7 @@ src/agent_session_viewer/providers/
 ## Cost Estimation Disclaimer
 
 Token cost estimates displayed in the session viewer use published standard
-API text-token list prices last checked on October 28, 2026 —
+API text-token list prices last checked on December 17, 2026 —
 [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) for Claude
 models and [OpenAI](https://developers.openai.com/api/docs/pricing) for OpenAI
 models.
@@ -206,6 +206,21 @@ or gateway providers, service tier, modality-specific charges, or pricing
 changes. These estimates should not be used for accounting purposes. Sessions
 using models without known pricing (e.g. local or custom models) show no cost
 estimate.
+
+### Updating model prices
+
+When refreshing the estimates:
+
+1. Check the providers' official pricing pages linked above and use standard API
+   text-token rates.
+2. Update Claude rates in `src/agent_session_viewer/pricing.py` or OpenAI rates
+   in `src/agent_session_viewer/providers/codex.py`. Check versioned model IDs,
+   cache-read and cache-write rates, and any long-context threshold and rates.
+3. Add regression coverage in `tests/test_pricing.py` for the model ID and its
+   applicable cache/context tiers.
+4. Update the checked date in both this section and the in-app footer in
+   `src/agent_session_viewer/app.py`.
+5. Run `uv run pytest` and `uv run ruff check` plus `uv run ruff format --check`.
 
 ## AI Attribution
 
