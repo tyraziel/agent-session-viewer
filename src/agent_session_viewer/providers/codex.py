@@ -58,6 +58,13 @@ def _long_rates(
 # page has no separate cache-write price, cache creation is billed at input
 # rates. Long-context rates apply to the whole request above 272K input tokens.
 _CODEX_PRICING: dict[str, ModelPricing] = {
+    "gpt-6.3-astra": _openai_rates(
+        8.00,
+        40.00,
+        0.40,
+        10.00,
+        _long_rates(16.00, 60.00, 0.80, 20.00),
+    ),
     "gpt-6.2-astra": _openai_rates(
         8.00,
         40.00,

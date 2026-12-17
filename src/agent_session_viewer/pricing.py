@@ -63,12 +63,15 @@ _CLAUDE_HAIKU_5_5 = _claude(
     long_context_threshold=100_000,
     long_context_cache_write_1h=1.00,
 )
+_CLAUDE_FABLE_MYTHOS_5_2 = _claude(8.00, 40.00, 0.20, 10.00, 16.00)
 
 
 # Standard API prices per million tokens, from Anthropic's model pricing page.
 # Cache writes are 5-minute TTL rates; the separate 1-hour rates are used when
 # the transcript includes Anthropic's ephemeral_1h_input_tokens usage field.
 _PRICING_TABLE: list[tuple[str, ModelPricing]] = [
+    ("claude-fable-5-2", _CLAUDE_FABLE_MYTHOS_5_2),
+    ("claude-mythos-5-2", _CLAUDE_FABLE_MYTHOS_5_2),
     ("claude-fable-5-1", _claude(10.00, 50.00, 0.25, 12.50, 20.00)),
     ("claude-mythos-5-1", _claude(10.00, 50.00, 0.25, 12.50, 20.00)),
     ("claude-fable-5", _claude(10.00, 50.00, 1.00, 12.50, 20.00)),
