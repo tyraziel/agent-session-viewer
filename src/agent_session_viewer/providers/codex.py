@@ -349,7 +349,7 @@ class CodexProvider(ProviderBase):
         return _extract_codex_tail(path, max_exchanges)
 
     def get_pricing(self, model: str) -> ModelPricing | None:
-        return get_codex_pricing(model)
+        return get_codex_pricing(model) or super().get_pricing(model)
 
 
 def get_codex_pricing(model: str) -> ModelPricing | None:

@@ -21,10 +21,9 @@ from agent_session_viewer.parser import (
 )
 from agent_session_viewer.pricing import (
     ModelPricing,
-    get_pricing as get_claude_pricing,
 )
 from agent_session_viewer.providers import ProviderBase
-from agent_session_viewer.providers.codex import get_codex_pricing
+from agent_session_viewer.providers.pricing import get_known_model_pricing
 
 DEFAULT_SESSIONS_PATH = Path.home() / ".pi" / "agent" / "sessions"
 
@@ -152,14 +151,7 @@ class PiProvider(ProviderBase):
         return exchanges[-max_exchanges:]
 
     def get_pricing(self, model: str) -> ModelPricing | None:
-        provider, separator, model_id = model.partition("/")
-        if not separator:
-            return get_claude_pricing(model)
-        if provider in {"anthropic", "claude"}:
-            return get_claude_pricing(model_id)
-        if provider in {"openai", "openai-codex"}:
-            return get_codex_pricing(model_id)
-        return None
+        return get_known_model_pricing(model)
 
 
 def _session_files(spec: SessionPath) -> Iterator[Path]:

@@ -192,7 +192,7 @@ class ClaudeProvider(ProviderBase):
         return _extract_tail_exchanges(path, max_exchanges)
 
     def get_pricing(self, model: str) -> ModelPricing | None:
-        return get_pricing(model)
+        return get_pricing(model) or super().get_pricing(model)
 
 
 def _is_claude_session_file(path: Path) -> bool:

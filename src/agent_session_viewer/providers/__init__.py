@@ -7,6 +7,7 @@ from agent_session_viewer.config import SessionPath
 from agent_session_viewer.discovery import ProjectInfo, SessionInfo as SessionInfo
 from agent_session_viewer.parser import Session
 from agent_session_viewer.pricing import ModelPricing
+from agent_session_viewer.providers.pricing import get_known_model_pricing
 
 
 class ProviderBase(ABC):
@@ -72,8 +73,8 @@ class ProviderBase(ABC):
             return 0.0
 
     def get_pricing(self, model: str) -> ModelPricing | None:
-        """Return pricing for a model, or None if unknown."""
-        return None
+        """Return known model pricing, or None if no catalog entry matches."""
+        return get_known_model_pricing(model)
 
 
 _registry: dict[str, ProviderBase] = {}

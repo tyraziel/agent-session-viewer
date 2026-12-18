@@ -16,6 +16,8 @@ from agent_session_viewer.providers.codex import (
     get_codex_pricing,
 )
 from agent_session_viewer.providers.opencode import OpencodeProvider, _usage_from
+from agent_session_viewer.providers.opencode_v2 import OpencodeV2Provider
+from agent_session_viewer.providers.pi import PiProvider
 
 
 class PricingTests(unittest.TestCase):
@@ -216,6 +218,49 @@ class PricingTests(unittest.TestCase):
 
         repriced = _apply_provider_cost(session, OpencodeProvider())
         self.assertAlmostEqual(repriced.estimated_cost, 6.54)
+
+    def test_opencode_unknown_provider_falls_back_to_known_model_pricing(self):
+        provider = OpencodeProvider()
+        expected = get_pricing("claude-opus-4-6")
+        self.assertEqual(
+            provider.get_pricing("google-vertex/claude-opus-4-6@default"),
+            expected,
+        )
+        self.assertEqual(
+            OpencodeV2Provider().get_pricing("google-vertex/claude-opus-4-6@default"),
+            expected,
+        )
+        self.assertEqual(
+            PiProvider().get_pricing("my-local-provider/claude-opus-4-6@default"),
+            expected,
+        )
+        self.assertEqual(
+            provider.get_pricing("my-local-provider/gpt-6-sol"),
+            get_codex_pricing("gpt-6-sol"),
+        )
+        self.assertIsNone(provider.get_pricing("google-vertex/gemini-custom"))
+        self.assertIsNone(PiProvider().get_pricing("my-local-provider/qwen3-custom"))
+
+        session = Session(
+            session_id="vertex-pricing-check",
+            turns=[
+                Turn(
+                    number=1,
+                    messages=[
+                        Message(
+                            role="assistant",
+                            model="google-vertex/claude-opus-4-6@default",
+                            usage={
+                                "input_tokens": 1_000_000,
+                                "output_tokens": 1_000_000,
+                            },
+                        )
+                    ],
+                )
+            ],
+        )
+        repriced = _apply_provider_cost(session, provider)
+        self.assertAlmostEqual(repriced.estimated_cost, 30.0)
 
     def test_opencode_reasoning_tokens_are_billed_as_output(self):
         usage = _usage_from(

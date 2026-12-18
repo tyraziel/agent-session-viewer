@@ -30,10 +30,9 @@ from agent_session_viewer.parser import (
     ToolResult,
     Turn,
 )
-from agent_session_viewer.pricing import ModelPricing, get_pricing
+from agent_session_viewer.pricing import ModelPricing
 from agent_session_viewer.providers import ProviderBase
-
-from agent_session_viewer.providers.codex import get_codex_pricing
+from agent_session_viewer.providers.pricing import get_known_model_pricing
 
 DEFAULT_DB_PATH = Path.home() / ".local" / "share" / "opencode" / "opencode.db"
 
@@ -834,13 +833,8 @@ def _extract_opencode_json_export_tail(
 
 
 def _opencode_pricing(model: str) -> ModelPricing | None:
-    """Map opencode's `provider/model` strings onto known pricing tables."""
-    provider, _, model_id = model.partition("/")
-    if provider == "anthropic":
-        return get_pricing(model_id)
-    if provider == "openai":
-        return get_codex_pricing(model_id)
-    return None
+    """Resolve provider-specific rates, then fall back to known model IDs."""
+    return get_known_model_pricing(model)
 
 
 def _model_str(model_id: str, provider_id: str) -> str:
