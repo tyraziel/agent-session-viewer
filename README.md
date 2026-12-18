@@ -2,7 +2,7 @@
 
 A pure Python web UI for browsing sessions, project memories, and prompt history from AI coding agent CLIs. Built with [NiceGUI](https://nicegui.io/).
 
-Supports **Claude Code**, **Codex CLI**, **OpenCode**, and **Pi** out of the box, with a provider abstraction for adding more.
+Supports **Claude Code**, **Codex CLI**, **OpenCode v1 and v2**, and **Pi** out of the box, with a provider abstraction for adding more.
 
 Web UI patterns adopted from [ai-guardian's](https://github.com/RedHatProductSecurity/ai-guardian) trace viewer.
 
@@ -10,7 +10,7 @@ Web UI patterns adopted from [ai-guardian's](https://github.com/RedHatProductSec
 
 - **Project Browser** — Lists all projects across every enabled provider with session counts, sizes, last-activity times, and provider badges. Auto-refreshes when sessions change on disk.
 - **Session Viewer** — Turn-by-turn conversation viewer with inline recap (your prompt + the agent's response) and expandable full details showing all tool calls, results, thinking blocks, and system messages.
-- **Multi-Provider** — Claude Code, Codex CLI, OpenCode, and Pi sessions are discovered, parsed, and rendered through a shared provider abstraction; each provider keeps its own storage format, resume commands, and pricing.
+- **Multi-Provider** — Claude Code, Codex CLI, OpenCode v1 and v2, and Pi sessions are discovered, parsed, and rendered through a shared provider abstraction; each provider keeps its own storage format, resume commands, and pricing.
 - **Prompt History** — Browse `~/.claude/history.jsonl` with filtering by project and text search. Entries with session IDs link directly to the session viewer.
 - **Memory Viewer** — Browse Claude project-level memories grouped by type (user, feedback, project, reference) with YAML frontmatter parsing.
 - **Activity Indicators** — Pulsing colored dot shows session recency: green (<5 min), yellow (5-10 min), orange (10-20 min).
@@ -26,6 +26,7 @@ Web UI patterns adopted from [ai-guardian's](https://github.com/RedHatProductSec
 | Claude Code | `~/.claude/projects/<project-slug>/<session-id>.jsonl` | One JSONL file per session; also provides prompt history (`~/.claude/history.jsonl`) and project memories |
 | Codex CLI | `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<uuid>.jsonl` | One JSONL file per session, grouped by date; projects inferred from the session's working directory. Optional per-thread summaries and memory are read from `~/.codex/memories_*.sqlite` |
 | OpenCode | `~/.local/share/opencode/opencode.db`; exported `*ses_*.json` files | Reads the live SQLite database and exported JSON sessions through the same OpenCode provider; session paths can include multiple databases, export files, or directories containing them |
+| OpenCode v2 | `~/.local/share/opencode/opencode.db` | Reads the normalized v2 SQLite schema (`session_v2`, `session_message`, `session_part`); both OpenCode providers can scan the same path and select their own schema. Configure custom data locations under `providers.opencode-v2` |
 | Pi | `~/.pi/agent/sessions/--<encoded-project-path>--/<timestamp>_<session-id>.jsonl` | One JSONL file per session, grouped by working directory; entries form a tree and the viewer follows the active branch |
 
 ## Quick Start
@@ -100,6 +101,16 @@ enable/disable a provider or add extra session locations, create
       ],
       "include_default": true
     },
+    "opencode-v2": {
+      "enabled": true,
+      "session_paths": [
+        {
+          "path": "/path/to/opencode-v2-data",
+          "recursive": true
+        }
+      ],
+      "include_default": true
+    },
     "pi": {
       "enabled": true,
       "session_paths": ["/extra/path/to/pi/sessions"],
@@ -113,9 +124,10 @@ enable/disable a provider or add extra session locations, create
 - `session_paths` — extra locations to scan. Entries may remain strings to
   preserve the provider's existing scan behavior, or be objects with a required
   `path` and optional `recursive` flag. For objects, `recursive` defaults to
-  `false`; set it to `true` to descend through nested directories. OpenCode
+  `false`; set it to `true` to descend through nested directories. OpenCode v1
   paths may point to `.db` files, exported JSON files, or directories containing
-  SQLite databases and `*ses_*.json` exports.
+  SQLite databases and `*ses_*.json` exports. OpenCode v2 uses the separate
+  `opencode-v2` provider and its own session paths.
 - Path objects also accept `deduplicate` (default `false`) to skip identical
   file contents found within that path's scan.
 - `include_default` — also scan the provider's default location (default `true`).
@@ -149,6 +161,9 @@ from any provider renders identically.
   sessions as JSON. The provider reads SQLite databases in read-only mode or
   parses exported JSON files, mapping text, reasoning, and tool parts onto the
   shared model.
+- **OpenCode v2** stores session metadata and messages in the normalized
+  `session_v2`, `session_message`, and `session_part` SQLite tables. It has a
+  separate provider and configuration entry from OpenCode v1.
 - **Pi** stores sessions as JSONL files grouped by an encoded working-directory
   folder. Entries form a parent-linked tree; the provider follows the current
   branch and maps messages, tool calls/results, usage, and summaries into the
@@ -183,6 +198,7 @@ src/agent_session_viewer/providers/
 ├── claude.py        # Claude Code provider
 ├── codex.py         # Codex CLI provider
 ├── opencode.py      # OpenCode provider (SQLite + JSON exports)
+├── opencode_v2.py   # OpenCode v2 normalized SQLite provider
 └── pi.py            # Pi provider (JSONL session trees)
 ```
 

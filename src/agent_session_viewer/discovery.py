@@ -45,6 +45,7 @@ PROVIDER_RESUME_COMMANDS = {
     "claude": "claude --resume {session_id}",
     "codex": "codex --resume {session_id}",
     "opencode": "opencode -s {session_id}",
+    "opencode-v2": "opencode -s {session_id}",
     "pi": "pi --session {session_id}",
 }
 
@@ -52,6 +53,7 @@ PROVIDER_COLORS = {
     "claude": "deep-orange",
     "codex": "teal",
     "opencode": "indigo",
+    "opencode-v2": "blue",
     "pi": "purple",
 }
 
